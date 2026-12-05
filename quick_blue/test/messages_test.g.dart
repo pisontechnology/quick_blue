@@ -51,6 +51,9 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is PlatformL2CapSocketEvent) {
       buffer.putUint8(139);
       writeValue(buffer, value.encode());
+    }    else if (value is PlatformCompanionPresence) {
+      buffer.putUint8(140);
+      writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
     }
@@ -85,6 +88,8 @@ class _PigeonCodec extends StandardMessageCodec {
         return PlatformCharacteristicValueChanged.decode(readValue(buffer)!);
       case 139: 
         return PlatformL2CapSocketEvent.decode(readValue(buffer)!);
+      case 140: 
+        return PlatformCompanionPresence.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
