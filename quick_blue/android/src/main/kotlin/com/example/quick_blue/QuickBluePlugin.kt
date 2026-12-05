@@ -8,6 +8,7 @@ import PlatformBleInputProperty
 import PlatformBleOutputProperty
 import PlatformCharacteristicValueChanged
 import PlatformCompanionDevice
+import PlatformCompanionPresence
 import PlatformConnectionState
 import PlatformConnectionStateChange
 import PlatformGattStatus
@@ -16,6 +17,7 @@ import PlatformMtuChange
 import PlatformScanResult
 import PlatformServiceDiscovered
 import QuickBlueApi
+import QuickBlueCompanionPresenceApi
 import QuickBlueFlutterApi
 import ScanResultsStreamHandler
 import android.annotation.SuppressLint
@@ -35,6 +37,7 @@ import android.companion.AssociationInfo
 import android.companion.AssociationRequest
 import android.companion.BluetoothDeviceFilter
 import android.companion.CompanionDeviceManager
+import android.companion.ObservingDevicePresenceRequest
 import android.content.Context
 import android.content.Intent
 import android.content.IntentSender
@@ -86,6 +89,7 @@ class QuickBluePlugin : FlutterPlugin, PluginRegistry.ActivityResultListener,
         L2CapSocketEventsStreamHandler.register(messenger, l2CapSocketEventsListener)
 
         quickBlueFlutterApi = QuickBlueFlutterApi(messenger)
+        companionPresenceApi = QuickBlueCompanionPresenceApi(messenger)
         this.context = context
     }
 
@@ -101,6 +105,7 @@ class QuickBluePlugin : FlutterPlugin, PluginRegistry.ActivityResultListener,
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         Log.d("QuickBluePlugin", "onDetachedFromEngine")
+        CompanionPresenceDispatcher.stopListening(this)
         bluetoothManager.adapter.bluetoothLeScanner?.stopScan(scanCallback)
 
         val gattsToClose = mutableListOf<BluetoothGatt>()
@@ -158,11 +163,12 @@ class QuickBluePlugin : FlutterPlugin, PluginRegistry.ActivityResultListener,
         activity = null
     }
 
-    private lateinit var context: Context
+    internal lateinit var context: Context
     private lateinit var mainThreadHandler: Handler
     private lateinit var bluetoothManager: BluetoothManager
     private lateinit var companionDeviceManager: CompanionDeviceManager
     private var quickBlueFlutterApi: QuickBlueFlutterApi? = null
+    private var companionPresenceApi: QuickBlueCompanionPresenceApi? = null
 
     private var activity: Activity? = null
 
@@ -426,8 +432,21 @@ class QuickBluePlugin : FlutterPlugin, PluginRegistry.ActivityResultListener,
             executor,
             object : CompanionDeviceManager.Callback() {
                 override fun onAssociationPending(intentSender: IntentSender) {
+                    val activity = activity
+                    if (activity == null) {
+                        callback(
+                            Result.failure(
+                                FlutterError(
+                                    "NoActivity",
+                                    "Associating needs an activity to show the system dialog",
+                                    null
+                                )
+                            )
+                        )
+                        return
+                    }
                     startIntentSenderForResult(
-                        activity!!,
+                        activity,
                         intentSender, SELECT_DEVICE_REQUEST_CODE, null, 0, 0, 0, null
                     )
                 }
@@ -487,6 +506,79 @@ class QuickBluePlugin : FlutterPlugin, PluginRegistry.ActivityResultListener,
             )
         }
     }
+
+    override fun isCompanionPresenceSupported(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+
+    override fun companionStartObservingPresence(associationId: Long) {
+        requireCompanionPresence()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+            companionDeviceManager.startObservingDevicePresence(
+                presenceRequest(associationId)
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            companionDeviceManager.startObservingDevicePresence(macAddressOf(associationId))
+        }
+    }
+
+    override fun companionStopObservingPresence(associationId: Long) {
+        requireCompanionPresence()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+            companionDeviceManager.stopObservingDevicePresence(
+                presenceRequest(associationId)
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            companionDeviceManager.stopObservingDevicePresence(macAddressOf(associationId))
+        }
+    }
+
+    override fun companionSetPresenceEntryPoint(callbackHandle: Long?) {
+        CompanionPresenceDispatcher.setEntryPoint(context, callbackHandle)
+    }
+
+    override fun companionListenPresence() {
+        CompanionPresenceDispatcher.listen(this)
+    }
+
+    override fun companionStopListeningPresence() {
+        CompanionPresenceDispatcher.stopListening(this)
+    }
+
+    override fun companionStopBackgroundEngine() {
+        CompanionPresenceDispatcher.stopBackgroundEngine(context)
+    }
+
+    internal fun sendCompanionPresence(presence: PlatformCompanionPresence) {
+        companionPresenceApi?.onCompanionPresence(presence) {}
+    }
+
+    private fun requireCompanionPresence() {
+        if (!isCompanionPresenceSupported()) {
+            throw FlutterError(
+                "UnsupportedAndroidVersion",
+                "Observing companion device presence requires Android API 33 or higher",
+                null
+            )
+        }
+    }
+
+    private fun presenceRequest(associationId: Long) =
+        ObservingDevicePresenceRequest.Builder()
+            .setAssociationId(associationId.toInt())
+            .build()
+
+    private fun macAddressOf(associationId: Long): String =
+        companionDeviceManager.myAssociations
+            .firstOrNull { it.id == associationId.toInt() }
+            ?.deviceMacAddress
+            ?.toString()
+            ?: throw FlutterError(
+                "IllegalArgument",
+                "Unknown associationId: $associationId",
+                null
+            )
 
     override fun discoverServices(deviceId: String) {
         val gatt = knownGatts.find { it.device.address == deviceId }

@@ -42,6 +42,13 @@ abstract class QuickBlueApi {
   });
   void companionDisassociate(int associationId);
   List<PlatformCompanionDevice> getCompanionAssociations();
+  bool isCompanionPresenceSupported();
+  void companionStartObservingPresence(int associationId);
+  void companionStopObservingPresence(int associationId);
+  void companionSetPresenceEntryPoint(int? callbackHandle);
+  void companionListenPresence();
+  void companionStopListeningPresence();
+  void companionStopBackgroundEngine();
   void discoverServices(String deviceId);
   void setNotifiable(
     String deviceId,
@@ -157,6 +164,23 @@ abstract class QuickBlueEventApi {
   PlatformScanResult scanResults();
   PlatformMtuChange mtuChanged();
   PlatformL2CapSocketEvent l2CapSocketEvents();
+}
+
+class PlatformCompanionPresence {
+  PlatformCompanionPresence({
+    required this.associationId,
+    required this.deviceId,
+    required this.present,
+  });
+
+  final int associationId;
+  final String? deviceId;
+  final bool present;
+}
+
+@FlutterApi()
+abstract class QuickBlueCompanionPresenceApi {
+  void onCompanionPresence(PlatformCompanionPresence presence);
 }
 
 @FlutterApi()

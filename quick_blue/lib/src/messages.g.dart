@@ -440,6 +440,57 @@ class PlatformL2CapSocketEvent {
 ;
 }
 
+class PlatformCompanionPresence {
+  PlatformCompanionPresence({
+    required this.associationId,
+    this.deviceId,
+    required this.present,
+  });
+
+  int associationId;
+
+  String? deviceId;
+
+  bool present;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      associationId,
+      deviceId,
+      present,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static PlatformCompanionPresence decode(Object result) {
+    result as List<Object?>;
+    return PlatformCompanionPresence(
+      associationId: result[0]! as int,
+      deviceId: result[1] as String?,
+      present: result[2]! as bool,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! PlatformCompanionPresence || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(encode(), other.encode());
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => Object.hashAll(_toList())
+;
+}
+
 
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
@@ -481,6 +532,9 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is PlatformL2CapSocketEvent) {
       buffer.putUint8(139);
       writeValue(buffer, value.encode());
+    }    else if (value is PlatformCompanionPresence) {
+      buffer.putUint8(140);
+      writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
     }
@@ -515,6 +569,8 @@ class _PigeonCodec extends StandardMessageCodec {
         return PlatformCharacteristicValueChanged.decode(readValue(buffer)!);
       case 139: 
         return PlatformL2CapSocketEvent.decode(readValue(buffer)!);
+      case 140: 
+        return PlatformCompanionPresence.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -727,6 +783,172 @@ class QuickBlueApi {
       );
     } else {
       return (pigeonVar_replyList[0] as List<Object?>?)!.cast<PlatformCompanionDevice>();
+    }
+  }
+
+  Future<bool> isCompanionPresenceSupported() async {
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.quick_blue.QuickBlueApi.isCompanionPresenceSupported$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final List<Object?>? pigeonVar_replyList =
+        await pigeonVar_sendFuture as List<Object?>?;
+    if (pigeonVar_replyList == null) {
+      throw _createConnectionError(pigeonVar_channelName);
+    } else if (pigeonVar_replyList.length > 1) {
+      throw PlatformException(
+        code: pigeonVar_replyList[0]! as String,
+        message: pigeonVar_replyList[1] as String?,
+        details: pigeonVar_replyList[2],
+      );
+    } else if (pigeonVar_replyList[0] == null) {
+      throw PlatformException(
+        code: 'null-error',
+        message: 'Host platform returned null value for non-null return value.',
+      );
+    } else {
+      return (pigeonVar_replyList[0] as bool?)!;
+    }
+  }
+
+  Future<void> companionStartObservingPresence(int associationId) async {
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.quick_blue.QuickBlueApi.companionStartObservingPresence$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[associationId]);
+    final List<Object?>? pigeonVar_replyList =
+        await pigeonVar_sendFuture as List<Object?>?;
+    if (pigeonVar_replyList == null) {
+      throw _createConnectionError(pigeonVar_channelName);
+    } else if (pigeonVar_replyList.length > 1) {
+      throw PlatformException(
+        code: pigeonVar_replyList[0]! as String,
+        message: pigeonVar_replyList[1] as String?,
+        details: pigeonVar_replyList[2],
+      );
+    } else {
+      return;
+    }
+  }
+
+  Future<void> companionStopObservingPresence(int associationId) async {
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.quick_blue.QuickBlueApi.companionStopObservingPresence$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[associationId]);
+    final List<Object?>? pigeonVar_replyList =
+        await pigeonVar_sendFuture as List<Object?>?;
+    if (pigeonVar_replyList == null) {
+      throw _createConnectionError(pigeonVar_channelName);
+    } else if (pigeonVar_replyList.length > 1) {
+      throw PlatformException(
+        code: pigeonVar_replyList[0]! as String,
+        message: pigeonVar_replyList[1] as String?,
+        details: pigeonVar_replyList[2],
+      );
+    } else {
+      return;
+    }
+  }
+
+  Future<void> companionSetPresenceEntryPoint(int? callbackHandle) async {
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.quick_blue.QuickBlueApi.companionSetPresenceEntryPoint$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[callbackHandle]);
+    final List<Object?>? pigeonVar_replyList =
+        await pigeonVar_sendFuture as List<Object?>?;
+    if (pigeonVar_replyList == null) {
+      throw _createConnectionError(pigeonVar_channelName);
+    } else if (pigeonVar_replyList.length > 1) {
+      throw PlatformException(
+        code: pigeonVar_replyList[0]! as String,
+        message: pigeonVar_replyList[1] as String?,
+        details: pigeonVar_replyList[2],
+      );
+    } else {
+      return;
+    }
+  }
+
+  Future<void> companionListenPresence() async {
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.quick_blue.QuickBlueApi.companionListenPresence$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final List<Object?>? pigeonVar_replyList =
+        await pigeonVar_sendFuture as List<Object?>?;
+    if (pigeonVar_replyList == null) {
+      throw _createConnectionError(pigeonVar_channelName);
+    } else if (pigeonVar_replyList.length > 1) {
+      throw PlatformException(
+        code: pigeonVar_replyList[0]! as String,
+        message: pigeonVar_replyList[1] as String?,
+        details: pigeonVar_replyList[2],
+      );
+    } else {
+      return;
+    }
+  }
+
+  Future<void> companionStopListeningPresence() async {
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.quick_blue.QuickBlueApi.companionStopListeningPresence$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final List<Object?>? pigeonVar_replyList =
+        await pigeonVar_sendFuture as List<Object?>?;
+    if (pigeonVar_replyList == null) {
+      throw _createConnectionError(pigeonVar_channelName);
+    } else if (pigeonVar_replyList.length > 1) {
+      throw PlatformException(
+        code: pigeonVar_replyList[0]! as String,
+        message: pigeonVar_replyList[1] as String?,
+        details: pigeonVar_replyList[2],
+      );
+    } else {
+      return;
+    }
+  }
+
+  Future<void> companionStopBackgroundEngine() async {
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.quick_blue.QuickBlueApi.companionStopBackgroundEngine$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final List<Object?>? pigeonVar_replyList =
+        await pigeonVar_sendFuture as List<Object?>?;
+    if (pigeonVar_replyList == null) {
+      throw _createConnectionError(pigeonVar_channelName);
+    } else if (pigeonVar_replyList.length > 1) {
+      throw PlatformException(
+        code: pigeonVar_replyList[0]! as String,
+        message: pigeonVar_replyList[1] as String?,
+        details: pigeonVar_replyList[2],
+      );
+    } else {
+      return;
     }
   }
 
@@ -953,6 +1175,41 @@ Stream<PlatformL2CapSocketEvent> l2CapSocketEvents( {String instanceName = ''}) 
   });
 }
     
+
+abstract class QuickBlueCompanionPresenceApi {
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  void onCompanionPresence(PlatformCompanionPresence presence);
+
+  static void setUp(QuickBlueCompanionPresenceApi? api, {BinaryMessenger? binaryMessenger, String messageChannelSuffix = '',}) {
+    messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+    {
+      final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+          'dev.flutter.pigeon.quick_blue.QuickBlueCompanionPresenceApi.onCompanionPresence$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          assert(message != null,
+          'Argument for dev.flutter.pigeon.quick_blue.QuickBlueCompanionPresenceApi.onCompanionPresence was null.');
+          final List<Object?> args = (message as List<Object?>?)!;
+          final PlatformCompanionPresence? arg_presence = (args[0] as PlatformCompanionPresence?);
+          assert(arg_presence != null,
+              'Argument for dev.flutter.pigeon.quick_blue.QuickBlueCompanionPresenceApi.onCompanionPresence was null, expected non-null PlatformCompanionPresence.');
+          try {
+            api.onCompanionPresence(arg_presence!);
+            return wrapResponse(empty: true);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          }
+        });
+      }
+    }
+  }
+}
 
 abstract class QuickBlueFlutterApi {
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
