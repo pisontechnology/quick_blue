@@ -550,6 +550,7 @@ interface QuickBlueApi {
   fun companionStopObservingPresence(associationId: Long)
   fun companionSetPresenceEntryPoint(callbackHandle: Long?)
   fun companionListenPresence()
+  fun companionStopListeningPresence()
   fun companionStopBackgroundEngine()
   fun discoverServices(deviceId: String)
   fun setNotifiable(deviceId: String, service: String, characteristic: String, bleInputProperty: PlatformBleInputProperty)
@@ -785,6 +786,22 @@ interface QuickBlueApi {
           channel.setMessageHandler { _, reply ->
             val wrapped: List<Any?> = try {
               api.companionListenPresence()
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.quick_blue.QuickBlueApi.companionStopListeningPresence$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.companionStopListeningPresence()
               listOf(null)
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)

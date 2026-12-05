@@ -105,7 +105,7 @@ class QuickBluePlugin : FlutterPlugin, PluginRegistry.ActivityResultListener,
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         Log.d("QuickBluePlugin", "onDetachedFromEngine")
-        CompanionPresenceDispatcher.detach(this)
+        CompanionPresenceDispatcher.stopListening(this)
         bluetoothManager.adapter.bluetoothLeScanner?.stopScan(scanCallback)
 
         val gattsToClose = mutableListOf<BluetoothGatt>()
@@ -542,8 +542,12 @@ class QuickBluePlugin : FlutterPlugin, PluginRegistry.ActivityResultListener,
         CompanionPresenceDispatcher.listen(this)
     }
 
+    override fun companionStopListeningPresence() {
+        CompanionPresenceDispatcher.stopListening(this)
+    }
+
     override fun companionStopBackgroundEngine() {
-        CompanionPresenceDispatcher.stopBackgroundEngine()
+        CompanionPresenceDispatcher.stopBackgroundEngine(context)
     }
 
     internal fun sendCompanionPresence(presence: PlatformCompanionPresence) {

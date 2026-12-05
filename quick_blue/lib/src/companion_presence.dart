@@ -29,9 +29,14 @@ class CompanionPresenceEvent {
 /// While an app engine listens to [events], they go to it. Otherwise a
 /// device coming into range starts a background engine that runs the entry
 /// point set with [setBackgroundEntryPoint]; that entry point listens to
-/// [events] too, and calls [stopBackgroundEngine] when it is done. An app
-/// engine that starts listening takes over from a running background engine,
-/// which is stopped, and is told which devices are present.
+/// [events] too, cancels its subscription once it stops handling them, and
+/// then calls [stopBackgroundEngine]. A device that comes back in between
+/// starts a new background engine once that one has stopped.
+///
+/// An app engine that starts listening takes over from a running background
+/// engine, which is stopped, and is told which devices are present. When the
+/// app engine stops listening or goes away while devices are present, a
+/// background engine takes over from it.
 class CompanionPresence {
   CompanionPresence._();
 
@@ -73,6 +78,7 @@ class CompanionPresence {
           );
           _api.companionListenPresence().ignore();
         },
+        onCancel: () => _api.companionStopListeningPresence().ignore(),
       );
 
   static Future<void> stopBackgroundEngine() =>

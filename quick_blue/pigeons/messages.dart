@@ -47,6 +47,7 @@ abstract class QuickBlueApi {
   void companionStopObservingPresence(int associationId);
   void companionSetPresenceEntryPoint(int? callbackHandle);
   void companionListenPresence();
+  void companionStopListeningPresence();
   void companionStopBackgroundEngine();
   void discoverServices(String deviceId);
   void setNotifiable(
