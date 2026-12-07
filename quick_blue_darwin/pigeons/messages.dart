@@ -30,6 +30,7 @@ abstract class QuickBlueApi {
   });
   void stopScan();
   void connect(String deviceId);
+  void connectPersistently(String deviceId);
   void disconnect(String deviceId);
 
   void discoverServices(String deviceId);
