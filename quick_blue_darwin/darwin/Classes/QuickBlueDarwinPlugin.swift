@@ -475,8 +475,14 @@ extension QuickBlueDarwinPlugin: CBCentralManagerDelegate {
         didFailToConnect peripheral: CBPeripheral,
         error: Error?
     ) {
-        // A persistent connect keeps waiting for the device instead of failing.
-        if stateQueue.sync(execute: { reconnectIfPersistent(peripheral) }) {
+        // A persistent connect keeps waiting for the device instead of failing,
+        // trying again after a pause so a lasting error doesn't spin.
+        if stateQueue.sync(execute: {
+            persistentDeviceIds.contains(peripheral.identifier.uuidString)
+        }) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+                self.stateQueue.sync { _ = self.reconnectIfPersistent(peripheral) }
+            }
             return
         }
         flutterApi.onConnectionStateChange(
