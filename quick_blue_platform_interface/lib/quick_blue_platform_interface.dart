@@ -49,6 +49,12 @@ abstract class QuickBluePlatform extends PlatformInterface {
 
   Future<void> disconnect(String deviceId);
 
+  /// Connects whenever [deviceId] is in range, until [disconnect] is called:
+  /// the connect has no time limit, and is made again after the device drops
+  /// or Bluetooth turns back on. Reports a device that is already connected.
+  Future<void> connectPersistently(String deviceId) =>
+      throw UnimplementedError();
+
   Future<CompanionDevice?> companionAssociate({
     String? deviceId,
     ScanFilter? scanFilter,

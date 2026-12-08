@@ -60,6 +60,13 @@ class QuickBlueDarwin extends QuickBluePlatform {
   }
 
   @override
+  Future<void> connectPersistently(String deviceId) {
+    _ensureInitialized();
+
+    return _api.connectPersistently(deviceId);
+  }
+
+  @override
   Future<void> disconnect(String deviceId) {
     _ensureInitialized();
 

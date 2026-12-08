@@ -85,6 +85,9 @@ public class QuickBlueDarwinPlugin: NSObject, FlutterPlugin, QuickBlueApi {
     private var discoveredPeripherals: [String: CBPeripheral]!
     private var streamDelegates: [String: L2CapStreamDelegate]!
 
+    /// Devices to connect whenever they are in range, until disconnected.
+    private var persistentDeviceIds = Set<String>()
+
     private var targetManufacturerData: Data?
 
     init(flutterApi: QuickBlueFlutterApi) {
@@ -148,8 +151,28 @@ public class QuickBlueDarwinPlugin: NSObject, FlutterPlugin, QuickBlueApi {
         }
     }
 
+    func connectPersistently(deviceId: String) throws {
+        try stateQueue.sync {
+            guard let peripheral = knownPeripheral(deviceId) else {
+                throw PigeonError(
+                    code: "IllegalArgument",
+                    message: "Unknown deviceId:\(deviceId)",
+                    details: nil
+                )
+            }
+            persistentDeviceIds.insert(deviceId)
+            peripheral.delegate = self
+            if peripheral.state == .connected {
+                reportConnected(peripheral)
+            } else {
+                connectIfPoweredOn(peripheral)
+            }
+        }
+    }
+
     func disconnect(deviceId: String) throws {
         try stateQueue.sync {
+            persistentDeviceIds.remove(deviceId)
             guard let peripheral = discoveredPeripherals[deviceId] else {
                 throw PigeonError(
                     code: "IllegalArgument",
@@ -326,6 +349,51 @@ public class QuickBlueDarwinPlugin: NSObject, FlutterPlugin, QuickBlueApi {
         }
     }
 
+    /// A device found by an earlier scan, or one the system already knows,
+    /// so a remembered device connects without scanning for it again.
+    private func knownPeripheral(_ deviceId: String) -> CBPeripheral? {
+        if let peripheral = discoveredPeripherals[deviceId] {
+            return peripheral
+        }
+        guard let identifier = UUID(uuidString: deviceId),
+            let peripheral = manager.retrievePeripherals(
+                withIdentifiers: [identifier]
+            ).first
+        else {
+            return nil
+        }
+        discoveredPeripherals[deviceId] = peripheral
+        return peripheral
+    }
+
+    /// A connect made before Bluetooth is on is dropped, so it waits for
+    /// centralManagerDidUpdateState.
+    private func connectIfPoweredOn(_ peripheral: CBPeripheral) {
+        guard manager.state == .poweredOn, peripheral.state != .connecting else {
+            return
+        }
+        manager.connect(peripheral)
+    }
+
+    private func reconnectIfPersistent(_ peripheral: CBPeripheral) -> Bool {
+        guard persistentDeviceIds.contains(peripheral.identifier.uuidString) else {
+            return false
+        }
+        connectIfPoweredOn(peripheral)
+        return true
+    }
+
+    private func reportConnected(_ peripheral: CBPeripheral) {
+        flutterApi.onConnectionStateChange(
+            stateChange: PlatformConnectionStateChange(
+                deviceId: peripheral.identifier.uuidString,
+                state: PlatformConnectionState.connected,
+                gattStatus: PlatformGattStatus.success
+            ),
+            completion: { _ in }
+        )
+    }
+
     private func cleanConnection(_ peripheral: CBPeripheral) {
         if let delegate = streamDelegates[peripheral.identifier.uuidString] {
             delegate.close()
@@ -337,6 +405,14 @@ public class QuickBlueDarwinPlugin: NSObject, FlutterPlugin, QuickBlueApi {
 
 extension QuickBlueDarwinPlugin: CBCentralManagerDelegate {
     public func centralManagerDidUpdateState(_ central: CBCentralManager) {
+        guard central.state == .poweredOn else { return }
+        stateQueue.sync {
+            for deviceId in persistentDeviceIds {
+                if let peripheral = discoveredPeripherals[deviceId] {
+                    connectIfPoweredOn(peripheral)
+                }
+            }
+        }
     }
 
     public func centralManager(
@@ -391,15 +467,7 @@ extension QuickBlueDarwinPlugin: CBCentralManagerDelegate {
         _ central: CBCentralManager,
         didConnect peripheral: CBPeripheral
     ) {
-        flutterApi.onConnectionStateChange(
-            stateChange: PlatformConnectionStateChange(
-                deviceId: peripheral.identifier.uuidString,
-                state: PlatformConnectionState.connected,
-                gattStatus: PlatformGattStatus.success
-            ),
-            completion: { _ in }
-        )
-
+        reportConnected(peripheral)
     }
 
     public func centralManager(
@@ -407,6 +475,16 @@ extension QuickBlueDarwinPlugin: CBCentralManagerDelegate {
         didFailToConnect peripheral: CBPeripheral,
         error: Error?
     ) {
+        // A persistent connect keeps waiting for the device instead of failing,
+        // trying again after a pause so a lasting error doesn't spin.
+        if stateQueue.sync(execute: {
+            persistentDeviceIds.contains(peripheral.identifier.uuidString)
+        }) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+                self.stateQueue.sync { _ = self.reconnectIfPersistent(peripheral) }
+            }
+            return
+        }
         flutterApi.onConnectionStateChange(
             stateChange: PlatformConnectionStateChange(
                 deviceId: peripheral.identifier.uuidString,
@@ -439,6 +517,7 @@ extension QuickBlueDarwinPlugin: CBCentralManagerDelegate {
                 ),
                 completion: { _ in }
             )
+            _ = reconnectIfPersistent(peripheral)
         }
     }
 }

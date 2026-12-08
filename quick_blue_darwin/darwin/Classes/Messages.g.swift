@@ -510,6 +510,7 @@ protocol QuickBlueApi {
   func startScan(serviceUuids: [String]?, manufacturerData: [Int64: FlutterStandardTypedData]?) throws
   func stopScan() throws
   func connect(deviceId: String) throws
+  func connectPersistently(deviceId: String) throws
   func disconnect(deviceId: String) throws
   func discoverServices(deviceId: String) throws
   func setNotifiable(deviceId: String, service: String, characteristic: String, bleInputProperty: PlatformBleInputProperty) throws
@@ -597,6 +598,21 @@ class QuickBlueApiSetup {
       }
     } else {
       connectChannel.setMessageHandler(nil)
+    }
+    let connectPersistentlyChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.quick_blue_darwin.QuickBlueApi.connectPersistently\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      connectPersistentlyChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let deviceIdArg = args[0] as! String
+        do {
+          try api.connectPersistently(deviceId: deviceIdArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      connectPersistentlyChannel.setMessageHandler(nil)
     }
     let disconnectChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.quick_blue_darwin.QuickBlueApi.disconnect\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {

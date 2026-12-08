@@ -27,6 +27,9 @@ class QuickBlue {
   static Future<void> disconnect(String deviceId) =>
       _platform.disconnect(deviceId);
 
+  static Future<void> connectPersistently(String deviceId) =>
+      _platform.connectPersistently(deviceId);
+
   static Future<CompanionDevice?> companionAssociate({
     String? deviceId,
     ScanFilter? scanFilter,
