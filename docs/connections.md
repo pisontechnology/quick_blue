@@ -4,7 +4,7 @@ title: "Connection lifetimes and retries"
 description: "Choose one-shot or subscription-owned connections and handle overlapping operations."
 tags: ["connections", "lifecycle"]
 
-sources: [{"id": "source1", "resource": "../quick_blue_platform_interface/lib/src/bluetooth_device.dart"}, {"id": "source2", "resource": "../quick_blue_platform_interface/lib/src/managed_connection_lifecycle.dart"}, {"id": "source3", "resource": "../quick_blue_platform_interface/test/bluetooth_device_connection_test.dart"}, {"id": "source4", "resource": "../quick_blue/android/src/main/kotlin/com/example/quick_blue/AndroidGattBroker.kt"}, {"id": "linux-gatt", "resource": "../quick_blue_linux/lib/src/gatt_session.dart"}, {"id": "linux-gatt-tests", "resource": "../quick_blue_linux/test/gatt_session_test.dart"}]
+sources: [{"id": "source1", "resource": "../quick_blue_platform_interface/lib/src/bluetooth_device.dart"}, {"id": "source2", "resource": "../quick_blue_platform_interface/lib/src/managed_connection_lifecycle.dart"}, {"id": "source3", "resource": "../quick_blue_platform_interface/test/bluetooth_device_connection_test.dart"}, {"id": "source4", "resource": "../quick_blue/android/src/main/kotlin/com/example/quick_blue/AndroidGattBroker.kt"}, {"id": "linux-gatt", "resource": "../quick_blue_linux/lib/src/gatt_session.dart"}, {"id": "linux-gatt-tests", "resource": "../quick_blue_linux/test/gatt_session_test.dart"}, {"id": "darwin-plugin", "resource": "../quick_blue_darwin/darwin/quick_blue_darwin/Sources/quick_blue_darwin/QuickBlueDarwinPlugin.swift"}, {"id": "darwin-persistent-tests", "resource": "../quick_blue_darwin/darwin/quick_blue_darwin/type_check/Tests/NativeWriteTests/PersistentConnectTests.swift"}]
 ---
 
 # Connection lifetimes and retries
@@ -92,6 +92,26 @@ await subscription.cancel();
 
 For cross-engine handoff, read [multi-engine ownership](multi-engine.md).
 
+## Persistent connection (iOS and macOS)
+
+`QuickBlue.connectPersistently(deviceId)` lets CoreBluetooth wait for a device
+however long it is out of range, for example a wearable in a backgrounded app.
+It completes once the request is made; wait for the connected state on
+`device.connectionStateStream` or the connection handler. An already connected
+device reports connected. The device must have been found by a scan or be known
+to CoreBluetooth by its identifier.[^darwin-plugin]
+
+- The native connect has no time limit. After a drop, a failed attempt (retried
+  every five seconds) or Bluetooth turning back on, it is made again.
+- Drops arrive as disconnected events with `remoteDisconnected`; failed attempts
+  are not reported, so a pending `connect()` for the device keeps waiting.
+- Notifications must be enabled again after each reconnect.
+- `device.disconnect()` or engine detach ends this engine's request. The device
+  keeps reconnecting while any attached engine still asks for it.[^darwin-persistent-tests]
+
+Other platforms throw `UnimplementedError`. Prefer `maintainConnection` where a
+bounded retry policy fits.
+
 ## Typed connection failures
 
 Match `QuickBlueException.failureReason` rather than diagnostic text. Its nullable
@@ -113,6 +133,8 @@ subclasses remain available. Raw native connection exceptions are wrapped with
 the Dart throw stack. Unknown causes do not acquire a reason from their text.
 
 [^source4]: Android GATT broker disconnect reconciliation.
+[^darwin-plugin]: Darwin persistent connect and its reconnect triggers.
+[^darwin-persistent-tests]: Darwin persistent connect native harness tests.
 
 ## Linux client shutdown
 

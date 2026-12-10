@@ -270,6 +270,17 @@ abstract class QuickBluePlatform extends PlatformInterface {
   /// Connects to [deviceId].
   Future<void> connect(String deviceId);
 
+  /// Connects [deviceId] whenever it is in range, until [disconnect].
+  ///
+  /// Completes once the request is made; progress arrives as connection state
+  /// events, and an already connected device reports connected. The native
+  /// connect has no time limit and is made again after a drop, a failed
+  /// attempt or Bluetooth turning back on. Failed attempts are not reported,
+  /// so no connect wait ends with a failure while the device is away. Only
+  /// iOS and macOS implement this.
+  Future<void> connectPersistently(String deviceId) =>
+      throw UnimplementedError();
+
   /// Disconnects from [deviceId].
   Future<void> disconnect(String deviceId);
 

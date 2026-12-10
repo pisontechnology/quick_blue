@@ -1,5 +1,12 @@
 ## Unreleased
 
+- Add `QuickBlue.connectPersistently` for iOS and macOS: a CoreBluetooth
+  connect with no time limit that is made again after a drop, a failed attempt
+  or Bluetooth turning back on, until the engine disconnects or detaches. It
+  completes once requested; progress arrives as connection state events and
+  failed attempts are not reported. `connect()` is unchanged. Other platforms
+  throw `UnimplementedError`.
+
 - Add Android companion device presence: `CompanionPresence` starts and stops
   observing an association, reports presence changes through `events`, and,
   with no engine listening, starts a background engine at the entry point set by

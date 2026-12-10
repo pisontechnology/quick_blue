@@ -303,6 +303,16 @@ void main() {
     expect(connectError, isNull);
   });
 
+  test('connectPersistently is unimplemented unless overridden', () {
+    final platform = FakeQuickBluePlatform();
+    addTearDown(platform.dispose);
+
+    expect(
+      () => platform.connectPersistently('device-a'),
+      throwsUnimplementedError,
+    );
+  });
+
   test('BluetoothDevice.disconnect waits for disconnected state', () async {
     final platform = FakeQuickBluePlatform(disconnectsImmediately: false);
     addTearDown(platform.dispose);

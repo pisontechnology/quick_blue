@@ -412,6 +412,8 @@ extension CBManagerState {
 
 public class QuickBlueDarwinPlugin: NSObject, FlutterPlugin, QuickBlueApi {
     private static let minimumReconnectInterval: TimeInterval = 0.1
+    /// Keeps a lasting connect error from spinning a persistent connect.
+    private static let persistentConnectRetryInterval: TimeInterval = 5
 
     private final class CentralManagerDelegate: NSObject,
         CBCentralManagerDelegate
@@ -421,6 +423,14 @@ public class QuickBlueDarwinPlugin: NSObject, FlutterPlugin, QuickBlueApi {
                 central.state.platformBluetoothState
             ) { client, state in
                 client.bluetoothStateListener.onEvent(event: state)
+            }
+            // CoreBluetooth drops a connect made while Bluetooth is off.
+            guard central.state == .poweredOn else { return }
+            for deviceId in persistentDeviceIds {
+                guard let host = host(for: deviceId) else { continue }
+                host.stateQueue.sync {
+                    host.connectPersistentPeripheral(deviceId)
+                }
             }
         }
 
@@ -552,10 +562,25 @@ public class QuickBlueDarwinPlugin: NSObject, FlutterPlugin, QuickBlueApi {
         connectionOwnership.clients(for: deviceId)
     }
 
-    private static func removeConnection(_ deviceId: String)
-        -> [QuickBlueDarwinPlugin]
+    private static func endConnection(_ deviceId: String)
+        -> ConnectionOwnership.ConnectionEnd
     {
-        connectionOwnership.removeConnection(deviceId)
+        connectionOwnership.endConnection(deviceId)
+    }
+
+    private static func keepConnecting(
+        _ deviceId: String,
+        client: QuickBlueDarwinPlugin
+    ) -> QuickBlueDarwinPlugin? {
+        connectionOwnership.keepConnecting(deviceId, client: client)
+    }
+
+    private static func keepsConnecting(_ deviceId: String) -> Bool {
+        connectionOwnership.keepsConnecting(deviceId)
+    }
+
+    private static var persistentDeviceIds: [String] {
+        connectionOwnership.persistentDeviceIds
     }
 
     private static func detachConnection(
@@ -1392,6 +1417,53 @@ public class QuickBlueDarwinPlugin: NSObject, FlutterPlugin, QuickBlueApi {
         }
     }
 
+    /// Connects like `connect`, then connects again after every drop or failed
+    /// attempt and whenever Bluetooth turns back on, until this engine
+    /// disconnects or detaches.
+    func connectPersistently(deviceId: String) throws {
+        try connect(deviceId: deviceId)
+        guard let host = Self.keepConnecting(deviceId, client: self) else {
+            return
+        }
+        host.stateQueue.sync {
+            host.connectPersistentPeripheral(deviceId)
+        }
+    }
+
+    /// Callers hold `stateQueue`.
+    private func connectPersistentPeripheral(_ deviceId: String) {
+        guard
+            Self.keepsConnecting(deviceId),
+            !pendingDisconnects.contains(deviceId),
+            let peripheral = discoveredPeripherals[deviceId],
+            peripheral.state == .disconnected,
+            let manager = Self.managerRegistry.managerIfCreated,
+            manager.state == .poweredOn
+        else { return }
+        let reconnectDelay = lastDisconnectTimes[deviceId].map {
+            Self.minimumReconnectInterval
+                - (ProcessInfo.processInfo.systemUptime - $0)
+        } ?? 0
+        if reconnectDelay > 0 {
+            scheduleConnectPersistently(deviceId, after: reconnectDelay)
+            return
+        }
+        lastDisconnectTimes.removeValue(forKey: deviceId)
+        manager.connect(peripheral)
+    }
+
+    private func scheduleConnectPersistently(
+        _ deviceId: String,
+        after delay: TimeInterval
+    ) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+            guard let self, Self.host(for: deviceId) === self else { return }
+            self.stateQueue.sync {
+                self.connectPersistentPeripheral(deviceId)
+            }
+        }
+    }
+
     func disconnect(deviceId: String) throws {
         guard
             let plan = Self.detachConnection(
@@ -1946,7 +2018,7 @@ public class QuickBlueDarwinPlugin: NSObject, FlutterPlugin, QuickBlueApi {
             guard pending else { return }
 
             if peripheral.state == .disconnected {
-                let clients = Self.removeConnection(deviceId)
+                let connectionEnd = Self.endConnection(deviceId)
                 let shouldEmit = self.stateQueue.sync {
                     guard self.pendingDisconnects.remove(deviceId) != nil else {
                         return false
@@ -1956,7 +2028,7 @@ public class QuickBlueDarwinPlugin: NSObject, FlutterPlugin, QuickBlueApi {
                     return true
                 }
                 if shouldEmit {
-                    for client in clients {
+                    for client in connectionEnd.clients {
                         client.emitConnectionState(
                             deviceId: deviceId,
                             state: .disconnected,
@@ -1968,6 +2040,11 @@ public class QuickBlueDarwinPlugin: NSObject, FlutterPlugin, QuickBlueApi {
                         reason:
                             "Peripheral disconnected before the GATT operation completed"
                     )
+                    if connectionEnd.keepsConnecting {
+                        self.stateQueue.sync {
+                            self.connectPersistentPeripheral(deviceId)
+                        }
+                    }
                     Self.resetNonRestoringManagerIfUnused()
                 }
                 return
@@ -2218,14 +2295,28 @@ extension QuickBlueDarwinPlugin {
             lastDisconnectTimes[deviceId] = ProcessInfo.processInfo.systemUptime
             return requested
         }
-        let clients = Self.removeConnection(deviceId)
-        for client in clients {
+        let connectionEnd = Self.endConnection(deviceId)
+        if connectionEnd.keepsConnecting, !disconnectRequested {
+            // A persistent connect keeps waiting for the device instead of
+            // reporting a failure that would end its caller's wait.
+            scheduleConnectPersistently(
+                deviceId,
+                after: Self.persistentConnectRetryInterval
+            )
+            return
+        }
+        for client in connectionEnd.clients {
             client.emitConnectionState(
                 deviceId: deviceId,
                 state: .disconnected,
                 status: disconnectRequested ? .success : .failure,
                 error: disconnectRequested ? nil : error
             )
+        }
+        if connectionEnd.keepsConnecting {
+            stateQueue.sync {
+                connectPersistentPeripheral(deviceId)
+            }
         }
         Self.resetNonRestoringManagerIfUnused()
     }
@@ -2245,7 +2336,7 @@ extension QuickBlueDarwinPlugin {
             )
             return
         }
-        let clients = Self.removeConnection(deviceId)
+        let connectionEnd = Self.endConnection(deviceId)
         stateQueue.sync {
             let disconnectRequested = pendingDisconnects.remove(deviceId) != nil
             lastDisconnectTimes[deviceId] = ProcessInfo.processInfo.systemUptime
@@ -2255,7 +2346,7 @@ extension QuickBlueDarwinPlugin {
                     streamDelegate.close()
                 }
             }
-            for client in clients {
+            for client in connectionEnd.clients {
                 client.emitConnectionState(
                     deviceId: deviceId,
                     state: .disconnected,
@@ -2270,6 +2361,11 @@ extension QuickBlueDarwinPlugin {
             forDeviceId: peripheral.identifier.uuidString,
             reason: "Peripheral disconnected before the GATT operation completed"
         )
+        if connectionEnd.keepsConnecting {
+            stateQueue.sync {
+                connectPersistentPeripheral(deviceId)
+            }
+        }
         Self.resetNonRestoringManagerIfUnused()
     }
 }

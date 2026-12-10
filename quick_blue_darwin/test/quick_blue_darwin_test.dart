@@ -29,6 +29,8 @@ void main() {
       'dev.flutter.pigeon.quick_blue_darwin.QuickBlueApi.getConnectedPeripherals';
   const connectChannelName =
       'dev.flutter.pigeon.quick_blue_darwin.QuickBlueApi.connect';
+  const connectPersistentlyChannelName =
+      'dev.flutter.pigeon.quick_blue_darwin.QuickBlueApi.connectPersistently';
   const disconnectChannelName =
       'dev.flutter.pigeon.quick_blue_darwin.QuickBlueApi.disconnect';
   const discoverServicesChannelName =
@@ -80,6 +82,7 @@ void main() {
       stopScanChannelName,
       getConnectedPeripheralsChannelName,
       connectChannelName,
+      connectPersistentlyChannelName,
       disconnectChannelName,
       discoverServicesChannelName,
       setNotifiableChannelName,
@@ -857,6 +860,80 @@ void main() {
     );
 
     await connectExpectation;
+  });
+
+  test('connectPersistently leaves drops and reconnects to state events until '
+      'disconnect', () async {
+    final sentMessages = <String, Object?>{};
+    for (final name in const [
+      connectPersistentlyChannelName,
+      disconnectChannelName,
+    ]) {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockDecodedMessageHandler<Object?>(
+            BasicMessageChannel<Object?>(
+              name,
+              messages.QuickBlueApi.pigeonChannelCodec,
+            ),
+            (message) async {
+              sentMessages[name] = message;
+              return <Object?>[null];
+            },
+          );
+    }
+    final platform = QuickBlueDarwin();
+    final device = platform.device('device-a');
+    final events = <BluetoothConnectionStateChange>[];
+    final subscription = device.connectionStateStream.listen(events.add);
+    addTearDown(subscription.cancel);
+
+    await platform.connectPersistently('device-a');
+    expect(sentMessages[connectPersistentlyChannelName], <Object?>['device-a']);
+
+    Future<void> sendState(
+      messages.PlatformConnectionState state, {
+      messages.PlatformGattStatus status = messages.PlatformGattStatus.success,
+    }) {
+      return _sendFlutterApiMessage(
+        'onConnectionStateChange',
+        messages.PlatformConnectionStateChange(
+          deviceId: 'device-a',
+          state: state,
+          gattStatus: status,
+          errorDomain: status == messages.PlatformGattStatus.failure
+              ? 'CBErrorDomain'
+              : null,
+          errorCode: status == messages.PlatformGattStatus.failure ? 6 : null,
+        ),
+      );
+    }
+
+    await sendState(messages.PlatformConnectionState.connected);
+    await sendState(
+      messages.PlatformConnectionState.disconnected,
+      status: messages.PlatformGattStatus.failure,
+    );
+    await sendState(messages.PlatformConnectionState.connected);
+
+    var disconnected = false;
+    final disconnect = device.disconnect().then((_) => disconnected = true);
+    await pumpEventQueue();
+    expect(sentMessages[disconnectChannelName], <Object?>['device-a']);
+    expect(disconnected, isFalse);
+    await sendState(messages.PlatformConnectionState.disconnected);
+    await disconnect;
+
+    expect(events.map((event) => event.state), <BlueConnectionState>[
+      BlueConnectionState.connected,
+      BlueConnectionState.disconnected,
+      BlueConnectionState.connected,
+      BlueConnectionState.disconnected,
+    ]);
+    expect(
+      events[1].error?.failureReason,
+      QuickBlueFailureReason.remoteDisconnected,
+    );
+    expect(events[3].error, isNull);
   });
 
   test('emits stream error for malformed L2CAP events', () async {

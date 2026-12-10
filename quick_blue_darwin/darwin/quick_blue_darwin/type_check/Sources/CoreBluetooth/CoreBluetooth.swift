@@ -167,6 +167,7 @@ open class CBCentralManager: CBManager {
     // Harness-only fixtures for exercising the real plugin against native stubs.
     public static var testPeripherals: [CBPeripheral] = []
     public static weak var testInstance: CBCentralManager?
+    public var testConnectRequests: [UUID] = []
     open var delegate: CBCentralManagerDelegate?
     open var isScanning: Bool = false
 
@@ -178,7 +179,14 @@ open class CBCentralManager: CBManager {
 
     open func scanForPeripherals(withServices serviceUUIDs: [CBUUID]?, options: [String: Any]? = nil) {}
     open func stopScan() {}
-    open func connect(_ peripheral: CBPeripheral, options: [String: Any]? = nil) {}
+    open func connect(_ peripheral: CBPeripheral, options: [String: Any]? = nil) {
+        // Like CoreBluetooth, ignore a connect made while Bluetooth is not on.
+        guard state == .poweredOn else { return }
+        testConnectRequests.append(peripheral.identifier)
+        if peripheral.state == .disconnected {
+            peripheral.state = .connecting
+        }
+    }
     open func cancelPeripheralConnection(_ peripheral: CBPeripheral) {}
     open func retrieveConnectedPeripherals(withServices serviceUUIDs: [CBUUID]) -> [CBPeripheral] { [] }
     open func retrievePeripherals(withIdentifiers identifiers: [UUID]) -> [CBPeripheral] {

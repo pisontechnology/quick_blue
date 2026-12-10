@@ -210,6 +210,69 @@ final class SharedConnectionOwnershipTests: XCTestCase {
         XCTAssertFalse(ownership.isHostingConnections(host))
     }
 
+    func testEndConnectionRemovesAConnectionNobodyKeepsConnecting() {
+        let ownership = Ownership()
+        let client = Client()
+        _ = ownership.attach("device", client: client)
+
+        let end = ownership.endConnection("device")
+
+        XCTAssertFalse(end.keepsConnecting)
+        XCTAssertEqual(end.clients.count, 1)
+        XCTAssertNil(ownership.host(for: "device"))
+    }
+
+    func testKeptConnectionSurvivesItsEndWithoutStaleNotificationClaims() {
+        let ownership = Ownership()
+        let persistent = Client()
+        let regular = Client()
+        let key = NotificationKey(service: "service", characteristic: "value")
+        _ = ownership.attach("device", client: persistent)
+        _ = ownership.attach("device", client: regular)
+        XCTAssertTrue(
+            ownership.keepConnecting("device", client: persistent) === persistent
+        )
+        _ = ownership.updateNotificationClaim(
+            deviceId: "device",
+            key: key,
+            client: regular,
+            property: .notification,
+            disabledProperty: .disabled
+        )
+
+        let end = ownership.endConnection("device")
+
+        XCTAssertTrue(end.keepsConnecting)
+        XCTAssertEqual(end.clients.count, 2)
+        XCTAssertEqual(ownership.persistentDeviceIds, ["device"])
+        XCTAssertTrue(ownership.host(for: "device", client: regular) === persistent)
+        XCTAssertAccepted(
+            ownership.updateNotificationClaim(
+                deviceId: "device",
+                key: key,
+                client: regular,
+                property: .notification,
+                disabledProperty: .disabled
+            ),
+            needsNativeWrite: true
+        )
+    }
+
+    func testDetachStopsKeepingTheClientsConnectionConnecting() {
+        let ownership = Ownership()
+        let client = Client()
+        XCTAssertNil(ownership.keepConnecting("device", client: client))
+        _ = ownership.attach("device", client: client)
+        _ = ownership.keepConnecting("device", client: client)
+
+        _ = ownership.detach("device", client: client, preserveFinalClient: true)
+
+        XCTAssertFalse(ownership.keepsConnecting("device"))
+        XCTAssertTrue(ownership.persistentDeviceIds.isEmpty)
+        XCTAssertFalse(ownership.endConnection("device").keepsConnecting)
+        XCTAssertNil(ownership.host(for: "device"))
+    }
+
     private func XCTAssertAccepted(
         _ result: Ownership.NotificationClaimUpdate,
         needsNativeWrite: Bool,

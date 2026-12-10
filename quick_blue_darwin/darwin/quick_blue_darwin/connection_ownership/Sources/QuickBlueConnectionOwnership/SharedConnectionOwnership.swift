@@ -18,6 +18,11 @@ public final class SharedConnectionOwnership<
         public let notificationsToDisable: [NotificationKey]
     }
 
+    public struct ConnectionEnd {
+        public let clients: [Client]
+        public let keepsConnecting: Bool
+    }
+
     public enum NotificationClaimUpdate {
         case accepted(
             needsNativeWrite: Bool,
@@ -30,6 +35,7 @@ public final class SharedConnectionOwnership<
     private struct SharedConnection {
         let host: Client
         var clients: [ObjectIdentifier: Client]
+        var persistentClients: Set<ObjectIdentifier> = []
         var notificationClaims:
             [NotificationKey: [ObjectIdentifier: NotificationProperty]] = [:]
     }
@@ -78,11 +84,53 @@ public final class SharedConnectionOwnership<
         }
     }
 
-    public func removeConnection(_ deviceId: DeviceID) -> [Client] {
+    /// Ends a connection whose native link is gone, unless a client still asks
+    /// to keep connecting it. A kept connection stays attached to its clients
+    /// but drops its notification claims, which the lost link no longer holds.
+    public func endConnection(_ deviceId: DeviceID) -> ConnectionEnd {
         withLock {
-            guard let connection = connections.removeValue(forKey: deviceId)
-            else { return [] }
-            return Array(connection.clients.values)
+            guard var connection = connections[deviceId] else {
+                return ConnectionEnd(clients: [], keepsConnecting: false)
+            }
+            let keepsConnecting = !connection.persistentClients.isEmpty
+            if keepsConnecting {
+                connection.notificationClaims.removeAll()
+                connections[deviceId] = connection
+            } else {
+                connections.removeValue(forKey: deviceId)
+            }
+            return ConnectionEnd(
+                clients: Array(connection.clients.values),
+                keepsConnecting: keepsConnecting
+            )
+        }
+    }
+
+    /// Keeps the connection connecting until `client` detaches. Returns the
+    /// connection's host, or nil when `client` is not attached.
+    public func keepConnecting(_ deviceId: DeviceID, client: Client) -> Client? {
+        withLock {
+            let clientId = ObjectIdentifier(client)
+            guard var connection = connections[deviceId],
+                connection.clients[clientId] != nil
+            else { return nil }
+            connection.persistentClients.insert(clientId)
+            connections[deviceId] = connection
+            return connection.host
+        }
+    }
+
+    public func keepsConnecting(_ deviceId: DeviceID) -> Bool {
+        withLock {
+            !(connections[deviceId]?.persistentClients.isEmpty ?? true)
+        }
+    }
+
+    public var persistentDeviceIds: [DeviceID] {
+        withLock {
+            connections.compactMap { deviceId, connection in
+                connection.persistentClients.isEmpty ? nil : deviceId
+            }
         }
     }
 
@@ -98,6 +146,7 @@ public final class SharedConnectionOwnership<
                 connection.clients[clientId] != nil
             else { return nil }
 
+            connection.persistentClients.remove(clientId)
             var notificationsToDisable: [NotificationKey] = []
             for key in Array(connection.notificationClaims.keys) {
                 guard var claims = connection.notificationClaims[key]

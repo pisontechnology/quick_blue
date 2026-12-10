@@ -193,6 +193,16 @@ class QuickBlue {
   @Deprecated('Use QuickBlue.device(deviceId).connect() instead.')
   static Future<void> connect(String deviceId) => device(deviceId).connect();
 
+  /// Connects [deviceId] whenever it is in range until this engine disconnects
+  /// it, with no time limit.
+  ///
+  /// Completes once the request is made: wait for the connected state on
+  /// [BluetoothDevice.connectionStateStream]. Failed attempts are retried, not
+  /// reported. Only iOS and macOS implement this; other platforms throw
+  /// [UnimplementedError]. See [QuickBluePlatform.connectPersistently].
+  static Future<void> connectPersistently(String deviceId) =>
+      _platform.connectPersistently(deviceId);
+
   /// Disconnects from [deviceId] and waits for the disconnected state event.
   @Deprecated('Use QuickBlue.device(deviceId).disconnect() instead.')
   static Future<void> disconnect(String deviceId) =>

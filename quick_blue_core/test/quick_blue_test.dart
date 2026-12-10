@@ -407,6 +407,34 @@ void main() {
     expect(connectCompleted, isTrue);
   });
 
+  test('connectPersistently completes before the device connects', () async {
+    final states = <BlueConnectionState>[];
+    final subscription = QuickBlue.device(
+      'device-a',
+    ).connectionStateStream.listen((event) => states.add(event.state));
+    addTearDown(subscription.cancel);
+
+    await QuickBlue.connectPersistently('device-a');
+    expect(platform.calls, <String>['connectPersistently device-a']);
+    expect(states, isEmpty);
+
+    platform.onConnectionChanged!(
+      'device-a',
+      BlueConnectionState.connected,
+      BleStatus.success,
+    );
+    await QuickBlue.device('device-a').disconnect();
+
+    expect(platform.calls, <String>[
+      'connectPersistently device-a',
+      'disconnect device-a',
+    ]);
+    expect(states, <BlueConnectionState>[
+      BlueConnectionState.connected,
+      BlueConnectionState.disconnected,
+    ]);
+  });
+
   test('deprecated scanResultStream returns platform stream', () async {
     final results = <BlueScanResult>[];
     final subscription = QuickBlue.scanResultStream.listen(results.add);

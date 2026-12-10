@@ -152,6 +152,11 @@ class FakeQuickBluePlatform extends QuickBluePlatform {
   }
 
   @override
+  Future<void> connectPersistently(String deviceId) async {
+    calls.add('connectPersistently $deviceId');
+  }
+
+  @override
   Future<void> disconnect(String deviceId) async {
     calls.add('disconnect $deviceId');
     final pending = pendingConnects[deviceId];
