@@ -10,8 +10,8 @@ sources: [{"id": "source1", "resource": "../.github/workflows/ci.yml"}, {"id": "
 # Verify repository changes
 
 Run commands from the repository root unless a subshell below changes directory.
-CI pins the primary and declared-minimum Flutter lanes to stable `3.47.7`
-(framework `abaf9c523780a608bd46686fd5e53740a07077f8`, bundled Dart `3.13.5`).
+CI pins the primary Flutter lane to stable `3.50.2` and the declared-minimum lane
+to stable `3.47.7` (framework `abaf9c523780a608bd46686fd5e53740a07077f8`, bundled Dart `3.13.5`).
 The minimum lane independently uses fresh resolution, root analysis and
 all six package test suites. The verification step uses an isolated pub cache and no
 Flutter action cache; it proves Dart compatibility, not native or BLE behavior.

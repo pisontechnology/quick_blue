@@ -155,7 +155,8 @@ is still needed; this change does not disable validation or provide a hosted rel
 
 Flutter consumers now require Flutter 3.47.7 (bundled Dart 3.13.5); older Flutter
 releases are no longer supported. Upgrade the SDK before resolving this snapshot.
-CI pins both its primary and fresh-resolution minimum-toolchain lanes to 3.47.7.
+CI pins its primary lane to 3.50.2 and its fresh-resolution minimum-toolchain lane
+to 3.47.7. The Android example builds with AGP 9, which needs Flutter 3.50 or newer.
 The pure-Dart packages retain their Dart 3.12.2 constraint and Flutter-free graph;
 standalone acceptance still uses a separately installed Dart 3.13 SDK. This
 support-policy change does not solve the publication metadata limit above or

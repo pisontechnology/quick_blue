@@ -45,7 +45,7 @@ rules. This package README remains a package-level introduction and usage guide.
 
 | Target | Minimum or runtime requirement |
 | :--- | :--- |
-| Flutter | 3.47.7 (declared minimum and pinned CI; older releases unsupported) |
+| Flutter | 3.47.7 (declared minimum; CI builds with 3.50.2; older releases unsupported) |
 | Dart | 3.12.2 |
 | Android | API 26 |
 | iOS | 13.0 |
