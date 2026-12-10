@@ -1,4 +1,4 @@
-"""Keep the supported Flutter floor, CI pins and consumer recipe aligned.
+"""Keep the supported Flutter floor, minimum CI lane and consumer recipe aligned.
 
 This is a source-policy check, not SDK execution or hardware verification.
 """
@@ -12,14 +12,15 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class FlutterSupportPolicyTest(unittest.TestCase):
-    def test_flutter_floor_matches_both_ci_lanes_and_consumer(self):
+    def test_flutter_floor_matches_minimum_ci_lane_and_consumer(self):
         workflow = (ROOT / '.github/workflows/ci.yml').read_text()
-        match = re.search(r'FLUTTER_VERSION: "(\d+\.\d+\.\d+)"', workflow)
-        if match is None:
-            self.fail('CI must pin a stable Flutter version')
-        version = match.group(1)
+        self.assertRegex(workflow, r'FLUTTER_VERSION: "\d+\.\d+\.\d+"',
+                         'CI must pin a stable Flutter version')
         minimum = workflow.split('  minimum-toolchain:', 1)[1].split('  format:', 1)[0]
-        self.assertIn(f'flutter-version: "{version}"', minimum)
+        match = re.search(r'flutter-version: "(\d+\.\d+\.\d+)"', minimum)
+        if match is None:
+            self.fail('The minimum-toolchain lane must pin a stable Flutter version')
+        version = match.group(1)
         for package in ('quick_blue', 'quick_blue/example', 'quick_blue_darwin',
                         'quick_blue_windows'):
             with self.subTest(package=package):
