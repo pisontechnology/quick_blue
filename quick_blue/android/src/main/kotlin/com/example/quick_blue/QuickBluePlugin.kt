@@ -380,6 +380,7 @@ class QuickBluePlugin : FlutterPlugin, PluginRegistry.ActivityResultListener,
         }
 
         override fun onScanResult(callbackType: Int, result: ScanResult) {
+            ScannedDevices.remember(result.device)
             activeScanRssi?.let {
                 if (result.rssi < it) {
                     return
@@ -526,7 +527,8 @@ class QuickBluePlugin : FlutterPlugin, PluginRegistry.ActivityResultListener,
             AndroidGattBroker.connect(
                 this,
                 context,
-                bluetoothManager.adapter.getRemoteDevice(deviceId),
+                ScannedDevices.forAddress(deviceId)
+                    ?: bluetoothManager.adapter.getRemoteDevice(deviceId),
             )
         }
     }

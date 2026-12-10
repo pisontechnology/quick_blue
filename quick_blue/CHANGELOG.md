@@ -13,6 +13,11 @@
   `setBackgroundEntryPoint`. The plugin declares a `CompanionDeviceService` and
   `REQUEST_OBSERVE_COMPANION_DEVICE_PRESENCE`, and compiles against API 36.
 
+- Connect Android devices with the address type their latest scan reported.
+  After Bluetooth is turned off and on, a device built from the address alone
+  is taken as public, and a device with a random address never connected until
+  the app scanned it again.
+
 - Classify Android GATT failures on a lost link. A read, write or notification
   update that fails after, or within one second before, the disconnect event
   carries `remoteDisconnected`; the wait applies to native statuses 8, 19 and

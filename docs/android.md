@@ -92,6 +92,15 @@ not permit a write replay.[^source3]
 `disconnect()` for a device this engine no longer holds completes with a
 disconnected state event; it does not throw.
 
+## Address type on connect
+
+`connect()` uses the device from the latest scan result for that address, from
+any engine in the process, and builds one from the address only when no scan
+has reported it. Turning Bluetooth off and on restarts Android's Bluetooth
+stack, which forgets the address type of devices it saw before. A device built
+from the address alone is then taken as public, so a device with a random
+address never connects until a scan reports it again.[^source4]
+
 See [platform setup](platform-setup.md), [pairing](pairing.md),
 [connections](connections.md), and [capabilities](capabilities.md).
 
@@ -99,3 +108,4 @@ See [platform setup](platform-setup.md), [pairing](pairing.md),
 [^presence-api]: Dart presence API.
 [^presence-router]: Presence routing between app and background engines.
 [^presence-tests]: JVM presence routing tests.
+[^source4]: Android `QuickBluePlugin.connect` and `ScannedDevices`.
