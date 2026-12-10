@@ -151,9 +151,9 @@ def main():
             (app / 'analysis_options.yaml').write_text('{}\n')
             api = 'QuickBlue' if name == 'quick_blue' else 'QuickBlueLinux'
             (app / 'lib/main.dart').write_text(
-                "import 'package:flutter/material.dart';\n" + f"import 'package:{name}/{name}.dart';\n"
+                "import 'package:flutter/widgets.dart';\n" + f"import 'package:{name}/{name}.dart';\n"
                 f"void main() {{ final Type implementation = {api}; "
-                "runApp(MaterialApp(home: Text('$implementation'))); }\n")
+                "runApp(Text('$implementation', textDirection: TextDirection.ltr)); }\n")
             run(['flutter', 'pub', 'get'], app, flutter_env)
             run(['flutter', 'analyze', '--no-pub'], app, flutter_env)
             run(['flutter', 'build', 'linux', '--debug', '--no-pub'], app, flutter_env)
