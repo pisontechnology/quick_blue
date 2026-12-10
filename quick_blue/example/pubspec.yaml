@@ -20,6 +20,8 @@ dependencies:
   flutter:
     sdk: flutter
 
+  material_ui: ^1.13.0
+
   quick_blue:
     # When depending on this package from a real application you should use:
     #   quick_blue: ^x.y.z

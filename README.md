@@ -9,8 +9,8 @@ and connection sharing across Flutter engines. Optional operations differ by
 platform; check [runtime capabilities](docs/capabilities.md) and
 [known limitations](docs/limitations.md) before relying on them.
 
-Flutter consumers require Flutter 3.47.7 or newer; CI pins stable 3.47.7 with
-Dart 3.13.5. Older Flutter support is dropped; upgrade the SDK before resolving.
+Flutter consumers require Flutter 3.47.7 or newer (Dart 3.13.5); CI builds with
+stable 3.50.2 and verifies the 3.47.7 minimum. Older Flutter support is dropped; upgrade the SDK before resolving.
 Standalone Dart 3.13 acceptance and its Flutter-free dependency graph are retained.
 
 For Linux services without Flutter, use `quick_blue_core` with `quick_blue_linux`
