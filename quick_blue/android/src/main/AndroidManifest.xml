@@ -19,5 +19,17 @@
       android:required="false" />
   <uses-permission android:name="android.permission.REQUEST_COMPANION_RUN_IN_BACKGROUND" />
   <uses-permission android:name="android.permission.REQUEST_COMPANION_USE_DATA_IN_BACKGROUND" />
+  <uses-permission android:name="android.permission.REQUEST_OBSERVE_COMPANION_DEVICE_PRESENCE" />
+
+  <application>
+    <service
+        android:name="com.example.quick_blue.QuickBlueCompanionService"
+        android:exported="true"
+        android:permission="android.permission.BIND_COMPANION_DEVICE_SERVICE">
+      <intent-filter>
+        <action android:name="android.companion.CompanionDeviceService" />
+      </intent-filter>
+    </service>
+  </application>
 
 </manifest>

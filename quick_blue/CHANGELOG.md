@@ -1,5 +1,11 @@
 ## Unreleased
 
+- Add Android companion device presence: `CompanionPresence` starts and stops
+  observing an association, reports presence changes through `events`, and,
+  with no engine listening, starts a background engine at the entry point set by
+  `setBackgroundEntryPoint`. The plugin declares a `CompanionDeviceService` and
+  `REQUEST_OBSERVE_COMPANION_DEVICE_PRESENCE`, and compiles against API 36.
+
 - Classify Android GATT failures on a lost link. A read, write or notification
   update that fails after, or within one second before, the disconnect event
   carries `remoteDisconnected`; the wait applies to native statuses 8, 19 and

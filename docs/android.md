@@ -1,10 +1,10 @@
 ---
 type: "Reference"
 title: "Android companion association"
-description: "Keep companion UI separate from BLE connections and check OS support."
-tags: ["android", "companion"]
+description: "Keep companion UI separate from BLE connections, check OS support and route presence wake-ups."
+tags: ["android", "companion", "presence"]
 
-sources: [{"id": "source1", "resource": "../quick_blue_core/lib/src/quick_blue.dart"}, {"id": "source2", "resource": "../quick_blue_platform_interface/lib/models.dart"}, {"id": "source3", "resource": "../quick_blue/test/quick_blue_android_test.dart"}, {"id": "source4", "resource": "../quick_blue/android/src/main/kotlin/com/example/quick_blue/QuickBluePlugin.kt"}]
+sources: [{"id": "source1", "resource": "../quick_blue_core/lib/src/quick_blue.dart"}, {"id": "source2", "resource": "../quick_blue_platform_interface/lib/models.dart"}, {"id": "source3", "resource": "../quick_blue/test/quick_blue_android_test.dart"}, {"id": "source4", "resource": "../quick_blue/android/src/main/kotlin/com/example/quick_blue/QuickBluePlugin.kt"}, {"id": "presence-api", "resource": "../quick_blue/lib/src/companion_presence.dart"}, {"id": "presence-router", "resource": "../quick_blue/android/src/main/kotlin/com/example/quick_blue/CompanionPresenceRouter.kt"}, {"id": "presence-tests", "resource": "../quick_blue/android/src/test/kotlin/com/example/quick_blue/CompanionPresenceRouterTest.kt"}]
 ---
 
 # Android companion association
@@ -27,6 +27,46 @@ The facade also exposes `associate(CompanionAssociationRequest(...))` and
 an association does not replace `device.connect()` or permissions setup.
 Dart method-channel tests verify result mapping, not the user's system picker on
 hardware.[^source3]
+
+## Companion device presence
+
+`CompanionPresence`, exported by `package:quick_blue/quick_blue.dart`, has
+Android report an associated device coming into and going out of range, and
+start the app's process for it. It is supported wherever association is
+(Android 13+). `startObserving(associationId)` uses Android 16's
+`ObservingDevicePresenceRequest` and the address overload on Android 13-15.[^presence-api]
+
+Presence changes go to the engine listening to `CompanionPresence.events`. With
+no engine listening, a device coming into range starts a background engine that
+runs the top-level `@pragma('vm:entry-point')` function registered with
+`setBackgroundEntryPoint`. That entry point listens to `events`, cancels its
+subscription when it is done, then calls `stopBackgroundEngine()`; a device that
+returns meanwhile starts a new background engine. An app engine that starts
+listening stops the background engine and receives the present devices; when it
+stops listening or detaches, a background engine takes them over.[^presence-router]
+On Android 16 a device stays present while any presence source still sees it.
+
+Dart fragment; `onBandPresence` and `associationId` are placeholders:
+
+```dart
+@pragma('vm:entry-point')
+Future<void> presenceEntryPoint() async {
+  // Run the app's presence handling, then:
+  await CompanionPresence.stopBackgroundEngine();
+}
+
+await CompanionPresence.startObserving(associationId);
+await CompanionPresence.setBackgroundEntryPoint(presenceEntryPoint);
+final subscription = CompanionPresence.events.listen(onBandPresence);
+```
+
+The background engine registers plugins only. Register application channels on
+it by setting `QuickBlueCompanion.onBackgroundEngineCreated` in Kotlin, for
+example in `Application.onCreate`. The plugin manifest declares the
+`CompanionDeviceService` and `REQUEST_OBSERVE_COMPANION_DEVICE_PRESENCE`, and the
+plugin compiles against API 36. JVM tests cover routing and engine handoff;
+Android's presence callbacks and engine startup are not exercised on hardware
+here.[^presence-tests]
 
 ## Version-sensitive BLE behavior
 
@@ -56,3 +96,6 @@ See [platform setup](platform-setup.md), [pairing](pairing.md),
 [connections](connections.md), and [capabilities](capabilities.md).
 
 [^source3]: Android Dart host-API mapping tests.
+[^presence-api]: Dart presence API.
+[^presence-router]: Presence routing between app and background engines.
+[^presence-tests]: JVM presence routing tests.

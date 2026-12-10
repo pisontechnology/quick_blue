@@ -1022,6 +1022,51 @@ data class PlatformGattServiceChange (
     return "PlatformGattServiceChange(deviceId=$deviceId, invalidatedServiceUuids=$invalidatedServiceUuids)"
   }
 }
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class PlatformCompanionPresence (
+  val associationId: Long,
+  val deviceId: String? = null,
+  val present: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): PlatformCompanionPresence {
+      val associationId = pigeonVar_list[0] as Long
+      val deviceId = pigeonVar_list[1] as String?
+      val present = pigeonVar_list[2] as Boolean
+      return PlatformCompanionPresence(associationId, deviceId, present)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      associationId,
+      deviceId,
+      present,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as PlatformCompanionPresence
+    return MessagesPigeonUtils.deepEquals(this.associationId, other.associationId) && MessagesPigeonUtils.deepEquals(this.deviceId, other.deviceId) && MessagesPigeonUtils.deepEquals(this.present, other.present)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.associationId)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.deviceId)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.present)
+    return result
+  }
+  override fun toString(): String {
+    return "PlatformCompanionPresence(associationId=$associationId, deviceId=$deviceId, present=$present)"
+  }
+}
 private open class MessagesPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -1150,6 +1195,11 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
           PlatformGattServiceChange.fromList(it)
         }
       }
+      154.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          PlatformCompanionPresence.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -1255,6 +1305,10 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
         stream.write(153)
         writeValue(stream, value.toList())
       }
+      is PlatformCompanionPresence -> {
+        stream.write(154)
+        writeValue(stream, value.toList())
+      }
       else -> super.writeValue(stream, value)
     }
   }
@@ -1279,6 +1333,10 @@ interface QuickBlueApi {
   suspend fun companionAssociate(request: PlatformCompanionAssociationRequest): PlatformCompanionAssociation?
   fun companionDisassociate(associationId: Long)
   fun getCompanionAssociations(): List<PlatformCompanionAssociation>
+  fun companionStartObservingPresence(associationId: Long)
+  fun companionStopObservingPresence(associationId: Long)
+  fun companionSetPresenceEntryPoint(callbackHandle: Long?)
+  fun companionStopBackgroundEngine()
   fun discoverServices(deviceId: String)
   suspend fun setNotifiable(deviceId: String, service: String, characteristic: String, bleInputProperty: PlatformBleInputProperty)
   suspend fun readValue(deviceId: String, service: String, characteristic: String): ByteArray
@@ -1533,6 +1591,76 @@ interface QuickBlueApi {
           channel.setMessageHandler { _, reply ->
             val wrapped: List<Any?> = try {
               listOf(api.getCompanionAssociations())
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.quick_blue.QuickBlueApi.companionStartObservingPresence$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val associationIdArg = args[0] as Long
+            val wrapped: List<Any?> = try {
+              api.companionStartObservingPresence(associationIdArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.quick_blue.QuickBlueApi.companionStopObservingPresence$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val associationIdArg = args[0] as Long
+            val wrapped: List<Any?> = try {
+              api.companionStopObservingPresence(associationIdArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.quick_blue.QuickBlueApi.companionSetPresenceEntryPoint$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val callbackHandleArg = args[0] as Long?
+            val wrapped: List<Any?> = try {
+              api.companionSetPresenceEntryPoint(callbackHandleArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.quick_blue.QuickBlueApi.companionStopBackgroundEngine$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.companionStopBackgroundEngine()
+              listOf(null)
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }
@@ -1826,6 +1954,23 @@ abstract class L2CapSocketEventsStreamHandler : MessagesPigeonEventChannelWrappe
   }
 // Implement methods from MessagesPigeonEventChannelWrapper
 override fun onListen(p0: Any?, sink: PigeonEventSink<PlatformL2CapSocketEvent>) {}
+
+override fun onCancel(p0: Any?) {}
+}
+      
+abstract class CompanionPresenceStreamHandler : MessagesPigeonEventChannelWrapper<PlatformCompanionPresence> {
+  companion object {
+    fun register(messenger: BinaryMessenger, streamHandler: CompanionPresenceStreamHandler, instanceName: String = "") {
+      var channelName: String = "dev.flutter.pigeon.quick_blue.QuickBlueEventApi.companionPresence"
+      if (instanceName.isNotEmpty()) {
+        channelName += ".$instanceName"
+      }
+      val internalStreamHandler = MessagesPigeonStreamHandler<PlatformCompanionPresence>(streamHandler)
+      EventChannel(messenger, channelName, MessagesPigeonMethodCodec).setStreamHandler(internalStreamHandler)
+    }
+  }
+// Implement methods from MessagesPigeonEventChannelWrapper
+override fun onListen(p0: Any?, sink: PigeonEventSink<PlatformCompanionPresence>) {}
 
 override fun onCancel(p0: Any?) {}
 }

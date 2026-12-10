@@ -99,6 +99,8 @@ also prevents a hosted release.
   implementations have unit/native coverage, not equivalent runtime suites.
 - AccessorySetupKit and Android companion association have Dart host-API mapping
   tests; those do not demonstrate the real system pickers on hardware.
+- Android companion presence has JVM routing and Dart channel tests; those do not
+  demonstrate Android's presence callbacks or background engine startup.
 - Linux scan-option forwarding has mocked filter/default tests; those do not
   verify adapter behavior for every native knob.
 - Darwin type checking on Linux uses stubs and cannot verify platform runtime

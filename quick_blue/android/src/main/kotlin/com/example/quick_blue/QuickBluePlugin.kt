@@ -18,6 +18,7 @@ import android.companion.AssociationInfo
 import android.companion.AssociationRequest
 import android.companion.BluetoothLeDeviceFilter
 import android.companion.CompanionDeviceManager
+import android.companion.ObservingDevicePresenceRequest
 import android.content.Context
 import android.content.BroadcastReceiver
 import android.content.Intent
@@ -81,6 +82,10 @@ class QuickBluePlugin : FlutterPlugin, PluginRegistry.ActivityResultListener,
     private val l2CapSocketEventsListener = L2CapSocketEventsListener()
     private val bondStateChangesListener = BondStateChangesListener()
     private val bondStateReceiver = BondStateReceiver()
+    private val companionPresenceListener = CompanionPresenceListener(
+        startListening = { companionPresence.listen(this) },
+        stopListening = { companionPresence.stopListening(this) },
+    )
     private lateinit var bluetoothStateListener: BluetoothStateListener
 
     private fun setUp(messenger: BinaryMessenger, context: Context) {
@@ -91,6 +96,7 @@ class QuickBluePlugin : FlutterPlugin, PluginRegistry.ActivityResultListener,
         ScanResultsStreamHandler.register(messenger, scanResultListener)
         MtuChangedStreamHandler.register(messenger, mtuChangedListener)
         L2CapSocketEventsStreamHandler.register(messenger, l2CapSocketEventsListener)
+        CompanionPresenceStreamHandler.register(messenger, companionPresenceListener)
 
         quickBlueFlutterApi = QuickBlueFlutterApi(messenger)
         this.context = context
@@ -149,6 +155,7 @@ class QuickBluePlugin : FlutterPlugin, PluginRegistry.ActivityResultListener,
         bondStateChangesListener.onEventsDone()
         mtuChangedListener.onEventsDone()
         l2CapSocketEventsListener.onEventsDone()
+        companionPresenceListener.onEventsDone()
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
@@ -763,6 +770,67 @@ class QuickBluePlugin : FlutterPlugin, PluginRegistry.ActivityResultListener,
             )
         }
     }
+
+    override fun companionStartObservingPresence(associationId: Long) {
+        requireCompanionPresenceSupported()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+            companionDeviceManager.startObservingDevicePresence(presenceRequest(associationId))
+        } else {
+            @Suppress("DEPRECATION")
+            companionDeviceManager.startObservingDevicePresence(associatedMacAddress(associationId))
+        }
+    }
+
+    override fun companionStopObservingPresence(associationId: Long) {
+        requireCompanionPresenceSupported()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+            companionDeviceManager.stopObservingDevicePresence(presenceRequest(associationId))
+        } else {
+            @Suppress("DEPRECATION")
+            companionDeviceManager.stopObservingDevicePresence(associatedMacAddress(associationId))
+        }
+    }
+
+    override fun companionSetPresenceEntryPoint(callbackHandle: Long?) {
+        CompanionPresenceDispatcher.setEntryPoint(context, callbackHandle)
+    }
+
+    override fun companionStopBackgroundEngine() {
+        companionPresence.stopBackgroundEngine()
+    }
+
+    internal fun sendCompanionPresence(presence: PlatformCompanionPresence) {
+        companionPresenceListener.onCompanionPresence(presence)
+    }
+
+    private val companionPresence: CompanionPresenceRouter<QuickBluePlugin>
+        get() = CompanionPresenceDispatcher.router(context)
+
+    private fun requireCompanionPresenceSupported() {
+        if (!isCompanionAssociationPlatformSupported()) {
+            throw FlutterError(
+                "UnsupportedAndroidVersion",
+                "Observing companion device presence requires Android API 33 or higher",
+                null
+            )
+        }
+    }
+
+    private fun presenceRequest(associationId: Long) =
+        ObservingDevicePresenceRequest.Builder()
+            .setAssociationId(associationId.toInt())
+            .build()
+
+    private fun associatedMacAddress(associationId: Long): String =
+        companionDeviceManager.myAssociations
+            .firstOrNull { it.id == associationId.toInt() }
+            ?.deviceMacAddress
+            ?.toString()
+            ?: throw FlutterError(
+                "IllegalArgument",
+                "Unknown associationId: $associationId",
+                null
+            )
 
     private fun isCompanionAssociationPlatformSupported(): Boolean {
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&

@@ -24,7 +24,7 @@ okf_version: "0.2"
 
 - [Runtime capability matrix](capabilities.md) - Gate optional APIs using modes rather than assuming uniform platform support.
 - [Web Bluetooth and hardware loops](web.md) - Select authorized browser devices and distinguish simulator, build and real-radio evidence.
-- [Android companion association](android.md) - Keep companion UI separate from BLE connections and check OS support.
+- [Android companion association](android.md) - Keep companion UI separate from BLE connections, check OS support and route presence wake-ups.
 - [Darwin restoration and accessory setup](darwin.md) - Choose a restoration-first or AccessorySetupKit-first startup flow.
 - [Observe operations without leaking device data](observability.md) - Adapt typed operation lifecycles to telemetry and redact sensitive context.
 - [Known boundaries and pitfalls](limitations.md) - Distinguish implemented support from runtime readiness and hardware evidence.

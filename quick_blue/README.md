@@ -830,6 +830,9 @@ Quick Blue validates them before showing the picker.
 Android companion-device association is available through
 `QuickBlue.companion`. Call `isSupported()` before presenting Android-only
 association UI, then use `associate()`, `associations()`, and `disassociate()`.
+On Android, `CompanionPresence` reports associated devices coming into and
+going out of range and can wake the app in a background engine; see
+[Android companion association](../docs/android.md#companion-device-presence).
 
 ## Platform capabilities
 

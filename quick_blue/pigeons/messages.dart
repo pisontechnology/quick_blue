@@ -134,6 +134,10 @@ abstract class QuickBlueApi {
   );
   void companionDisassociate(int associationId);
   List<PlatformCompanionAssociation> getCompanionAssociations();
+  void companionStartObservingPresence(int associationId);
+  void companionStopObservingPresence(int associationId);
+  void companionSetPresenceEntryPoint(int? callbackHandle);
+  void companionStopBackgroundEngine();
   void discoverServices(String deviceId);
   // Async so the reply can be deferred until the CCCD descriptor write
   // completes (onDescriptorWrite) rather than when the write is merely queued.
@@ -300,6 +304,18 @@ class PlatformGattServiceChange {
   final List<String> invalidatedServiceUuids;
 }
 
+class PlatformCompanionPresence {
+  PlatformCompanionPresence({
+    required this.associationId,
+    this.deviceId,
+    required this.present,
+  });
+
+  final int associationId;
+  final String? deviceId;
+  final bool present;
+}
+
 @EventChannelApi()
 abstract class QuickBlueEventApi {
   PlatformBluetoothState bluetoothState();
@@ -307,6 +323,7 @@ abstract class QuickBlueEventApi {
   PlatformScanResult scanResults();
   PlatformMtuChange mtuChanged();
   PlatformL2CapSocketEvent l2CapSocketEvents();
+  PlatformCompanionPresence companionPresence();
 }
 
 @FlutterApi()

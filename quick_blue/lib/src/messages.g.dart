@@ -1017,6 +1017,61 @@ class PlatformGattServiceChange {
   }
 }
 
+class PlatformCompanionPresence {
+  PlatformCompanionPresence({
+    required this.associationId,
+    this.deviceId,
+    required this.present,
+  });
+
+  int associationId;
+
+  String? deviceId;
+
+  bool present;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      associationId,
+      deviceId,
+      present,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static PlatformCompanionPresence decode(Object result) {
+    result as List<Object?>;
+    return PlatformCompanionPresence(
+      associationId: result[0]! as int,
+      deviceId: result[1] as String?,
+      present: result[2]! as bool,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! PlatformCompanionPresence || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(associationId, other.associationId) && _deepEquals(deviceId, other.deviceId) && _deepEquals(present, other.present);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'PlatformCompanionPresence(associationId: $associationId, deviceId: $deviceId, present: $present)';
+  }
+}
+
 
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
@@ -1100,6 +1155,9 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is PlatformGattServiceChange) {
       buffer.putUint8(153);
       writeValue(buffer, value.encode());
+    }    else if (value is PlatformCompanionPresence) {
+      buffer.putUint8(154);
+      writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
     }
@@ -1169,6 +1227,8 @@ class _PigeonCodec extends StandardMessageCodec {
         return PlatformL2CapSocketEvent.decode(readValue(buffer)!);
       case 153:
         return PlatformGattServiceChange.decode(readValue(buffer)!);
+      case 154:
+        return PlatformCompanionPresence.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -1453,6 +1513,78 @@ class QuickBlueApi {
     return (pigeonVar_replyValue! as List<Object?>).cast<PlatformCompanionAssociation>();
   }
 
+  Future<void> companionStartObservingPresence(int associationId) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.quick_blue.QuickBlueApi.companionStartObservingPresence$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[associationId]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  Future<void> companionStopObservingPresence(int associationId) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.quick_blue.QuickBlueApi.companionStopObservingPresence$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[associationId]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  Future<void> companionSetPresenceEntryPoint(int? callbackHandle) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.quick_blue.QuickBlueApi.companionSetPresenceEntryPoint$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[callbackHandle]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  Future<void> companionStopBackgroundEngine() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.quick_blue.QuickBlueApi.companionStopBackgroundEngine$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
   Future<void> discoverServices(String deviceId) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.quick_blue.QuickBlueApi.discoverServices$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
@@ -1681,6 +1813,23 @@ Stream<PlatformL2CapSocketEvent> l2CapSocketEvents( {String instanceName = ''}) 
       EventChannel('dev.flutter.pigeon.quick_blue.QuickBlueEventApi.l2CapSocketEvents$instanceName', pigeonMethodCodec);
   return l2CapSocketEventsChannel.receiveBroadcastStream().map((dynamic event) {
     return event as PlatformL2CapSocketEvent;
+  });
+}
+    
+/// Returns a broadcast [Stream] of events from the `companionPresence` event channel.
+///
+/// Each call to this method creates a new [EventChannel], so it should
+/// not be called multiple times for the same `instanceName`. To deliver
+/// events to multiple listeners, call this method once and listen to the
+/// returned broadcast stream multiple times instead.
+Stream<PlatformCompanionPresence> companionPresence( {String instanceName = ''}) {
+  if (instanceName.isNotEmpty) {
+    instanceName = '.$instanceName';
+  }
+  final EventChannel companionPresenceChannel =
+      EventChannel('dev.flutter.pigeon.quick_blue.QuickBlueEventApi.companionPresence$instanceName', pigeonMethodCodec);
+  return companionPresenceChannel.receiveBroadcastStream().map((dynamic event) {
+    return event as PlatformCompanionPresence;
   });
 }
     
