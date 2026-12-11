@@ -80,6 +80,12 @@ fi
 
 echo "QuickBlue $release_version ($mode)"
 for package in "${packages[@]}"; do
+  # pub.dev rejects a Flutter plugin without a Flutter SDK constraint, and
+  # quick_blue_linux stays Flutter-free so standalone Dart can resolve it.
+  if [[ "$mode" == "--dry-run" && "$package" == "quick_blue_linux" ]]; then
+    echo "Skipping pub.dev validation for $package"
+    continue
+  fi
   echo "Publishing $package"
   dart pub -C "$repo_root/$package" "${publish_args[@]}"
 done

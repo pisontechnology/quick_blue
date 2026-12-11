@@ -148,8 +148,9 @@ release. `dart pub publish --dry-run` rejects Linux's retained
 `flutter.plugin.platforms` metadata without a Flutter environment minimum.
 Restoring that minimum would violate the standalone dependency requirement;
 removing metadata would lose Flutter automatic registration. The repository's
-publish-readiness check therefore currently fails at Linux. A publication solution
-is still needed; this change does not disable validation or provide a hosted release.
+publish-readiness check therefore skips the pub.dev dry-run for Linux, while its
+version and dependency-pin checks still cover Linux. A publication solution is
+still needed: `scripts/publish-packages.sh --publish` would still fail at Linux.
 
 ## Requirements
 

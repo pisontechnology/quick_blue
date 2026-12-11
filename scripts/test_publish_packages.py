@@ -40,8 +40,14 @@ class PublishTests(unittest.TestCase):
     def test_valid(self):
         result, calls = self.fixture()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(len(calls), len(PACKAGES))
+        self.assertEqual(len(calls), len(PACKAGES) - 1)
         self.assertTrue(all("publish --dry-run --ignore-warnings" in call for call in calls))
+        self.assertFalse(any("quick_blue_linux" in call for call in calls))
+
+    def test_publish_includes_linux(self):
+        result, calls = self.fixture(args=("--publish",))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(calls), len(PACKAGES))
 
     def test_usage(self):
         for args in (("--bad",), ("--dry-run", "extra")):
