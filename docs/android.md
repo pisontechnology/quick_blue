@@ -30,12 +30,13 @@ hardware.[^source3]
 
 A single-device request (the default) whose filter names a `deviceId` that is
 already bonded or connected asks Android for that address alone. Android then
-offers the device from its bonded and connected devices without a scan; a
-connected device has usually stopped advertising, so a scan would not find it.
-The filter's other fields describe advertisements and are not applied in that
-case, and a bonded device is offered even when it is out of range. Every other
-request is answered by a BLE scan with the filters given. JVM tests cover which
-named devices count as known, not Android's lookup.[^known-devices]
+offers the device from its bonded and connected devices without waiting for an
+advertisement; a connected device has usually stopped advertising, so a BLE
+scan would not find it. The filter's other fields and the request's other
+filters describe advertisements and are not applied in that case, and a bonded
+device is offered even when it is out of range. Every other request is
+answered by a BLE scan with the filters given. JVM tests cover which named
+devices count as known, not Android's lookup.[^known-devices]
 
 ## Companion device presence
 

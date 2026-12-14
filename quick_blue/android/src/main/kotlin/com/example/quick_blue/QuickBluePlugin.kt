@@ -860,9 +860,9 @@ class QuickBluePlugin : FlutterPlugin, PluginRegistry.ActivityResultListener,
             val connected = bluetoothManager.getConnectedDevices(BluetoothProfile.GATT) +
                 bluetoothManager.getConnectedDevices(BluetoothProfile.GATT_SERVER)
             (bonded + connected).map { it.address }
-        } catch (e: SecurityException) {
-            // Without BLUETOOTH_CONNECT no device is known, and the request
-            // is left to the BLE scan.
+        } catch (e: Exception) {
+            // Without BLUETOOTH_CONNECT, or when the lookup fails, no device
+            // is known and the request is left to the BLE scan.
             emptyList()
         }
     }
