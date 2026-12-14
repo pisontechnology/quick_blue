@@ -16,6 +16,7 @@ import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.companion.AssociationInfo
 import android.companion.AssociationRequest
+import android.companion.BluetoothDeviceFilter
 import android.companion.BluetoothLeDeviceFilter
 import android.companion.CompanionDeviceManager
 import android.companion.ObservingDevicePresenceRequest
@@ -656,6 +657,12 @@ class QuickBluePlugin : FlutterPlugin, PluginRegistry.ActivityResultListener,
             } else {
                 filters.forEach { pairingRequestBuilder.addDeviceFilter(it) }
             }
+            companionKnownDeviceAddresses(request.filters, request.singleDevice)
+                .forEach { address ->
+                    pairingRequestBuilder.addDeviceFilter(
+                        BluetoothDeviceFilter.Builder().setAddress(address).build()
+                    )
+                }
             pairingRequestBuilder.build()
         } catch (e: Exception) {
             // Malformed filters (ParcelUuid/Pattern) fail the caller rather than

@@ -4,7 +4,7 @@ title: "Android companion association"
 description: "Keep companion UI separate from BLE connections, check OS support and route presence wake-ups."
 tags: ["android", "companion", "presence"]
 
-sources: [{"id": "source1", "resource": "../quick_blue_core/lib/src/quick_blue.dart"}, {"id": "source2", "resource": "../quick_blue_platform_interface/lib/models.dart"}, {"id": "source3", "resource": "../quick_blue/test/quick_blue_android_test.dart"}, {"id": "source4", "resource": "../quick_blue/android/src/main/kotlin/com/example/quick_blue/QuickBluePlugin.kt"}, {"id": "presence-api", "resource": "../quick_blue/lib/src/companion_presence.dart"}, {"id": "presence-router", "resource": "../quick_blue/android/src/main/kotlin/com/example/quick_blue/CompanionPresenceRouter.kt"}, {"id": "presence-tests", "resource": "../quick_blue/android/src/test/kotlin/com/example/quick_blue/CompanionPresenceRouterTest.kt"}]
+sources: [{"id": "source1", "resource": "../quick_blue_core/lib/src/quick_blue.dart"}, {"id": "source2", "resource": "../quick_blue_platform_interface/lib/models.dart"}, {"id": "source3", "resource": "../quick_blue/test/quick_blue_android_test.dart"}, {"id": "source4", "resource": "../quick_blue/android/src/main/kotlin/com/example/quick_blue/QuickBluePlugin.kt"}, {"id": "presence-api", "resource": "../quick_blue/lib/src/companion_presence.dart"}, {"id": "presence-router", "resource": "../quick_blue/android/src/main/kotlin/com/example/quick_blue/CompanionPresenceRouter.kt"}, {"id": "presence-tests", "resource": "../quick_blue/android/src/test/kotlin/com/example/quick_blue/CompanionPresenceRouterTest.kt"}, {"id": "known-devices", "resource": "../quick_blue/android/src/test/kotlin/com/example/quick_blue/CompanionKnownDevicesTest.kt"}]
 ---
 
 # Android companion association
@@ -27,6 +27,13 @@ The facade also exposes `associate(CompanionAssociationRequest(...))` and
 an association does not replace `device.connect()` or permissions setup.
 Dart method-channel tests verify result mapping, not the user's system picker on
 hardware.[^source3]
+
+A filter's `deviceId` also finds a device that is already bonded or connected,
+when the request is for a single device (the default). Android looks among
+those devices before it scans, and offers the named device without waiting for
+an advertisement; a connected device has usually stopped advertising. The
+filter's other fields describe advertisements and apply to the scan only. JVM
+tests cover which addresses a request names, not Android's lookup.[^known-devices]
 
 ## Companion device presence
 
@@ -105,6 +112,7 @@ See [platform setup](platform-setup.md), [pairing](pairing.md),
 [connections](connections.md), and [capabilities](capabilities.md).
 
 [^source3]: Android Dart host-API mapping tests.
+[^known-devices]: JVM tests for the addresses an association request names.
 [^presence-api]: Dart presence API.
 [^presence-router]: Presence routing between app and background engines.
 [^presence-tests]: JVM presence routing tests.

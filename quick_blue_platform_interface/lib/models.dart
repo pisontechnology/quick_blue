@@ -1131,6 +1131,9 @@ class BleCompanionFilter {
        _manufacturerData = _copyManufacturerData(manufacturerData);
 
   /// Exact device identifier to match.
+  ///
+  /// In a single-device request this also matches the device while it is
+  /// bonded or connected and no longer advertising.
   final String? deviceId;
 
   /// Regular expression matched against advertised device names.
