@@ -1132,8 +1132,8 @@ class BleCompanionFilter {
 
   /// Exact device identifier to match.
   ///
-  /// In a single-device request this also matches the device while it is
-  /// bonded or connected and no longer advertising.
+  /// A single-device request for a device that is already bonded or connected
+  /// matches it by this identifier alone, since it may no longer advertise.
   final String? deviceId;
 
   /// Regular expression matched against advertised device names.

@@ -651,18 +651,26 @@ class QuickBluePlugin : FlutterPlugin, PluginRegistry.ActivityResultListener,
         val pairingRequest = try {
             val pairingRequestBuilder = AssociationRequest.Builder()
                 .setSingleDevice(request.singleDevice)
+            val knownAddresses = companionKnownDeviceAddresses(
+                request.filters,
+                request.singleDevice,
+                bondedOrConnectedAddresses(),
+            )
             val filters = request.filters.flatMap(::buildBleDeviceFilters)
-            if (filters.isEmpty()) {
-                pairingRequestBuilder.addDeviceFilter(BluetoothLeDeviceFilter.Builder().build())
-            } else {
-                filters.forEach { pairingRequestBuilder.addDeviceFilter(it) }
-            }
-            companionKnownDeviceAddresses(request.filters, request.singleDevice)
-                .forEach { address ->
+            if (knownAddresses.isNotEmpty()) {
+                // Address filters only: Android 13 and 14 start the scan for
+                // a BLE filter even after this lookup has matched, and never
+                // stop it.
+                knownAddresses.forEach { address ->
                     pairingRequestBuilder.addDeviceFilter(
                         BluetoothDeviceFilter.Builder().setAddress(address).build()
                     )
                 }
+            } else if (filters.isEmpty()) {
+                pairingRequestBuilder.addDeviceFilter(BluetoothLeDeviceFilter.Builder().build())
+            } else {
+                filters.forEach { pairingRequestBuilder.addDeviceFilter(it) }
+            }
             pairingRequestBuilder.build()
         } catch (e: Exception) {
             // Malformed filters (ParcelUuid/Pattern) fail the caller rather than
@@ -844,6 +852,19 @@ class QuickBluePlugin : FlutterPlugin, PluginRegistry.ActivityResultListener,
     private fun isCompanionAssociationPlatformSupported(): Boolean {
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             context.packageManager.hasSystemFeature(PackageManager.FEATURE_COMPANION_DEVICE_SETUP)
+    }
+
+    private fun bondedOrConnectedAddresses(): List<String> {
+        return try {
+            val bonded = bluetoothManager.adapter?.bondedDevices.orEmpty()
+            val connected = bluetoothManager.getConnectedDevices(BluetoothProfile.GATT) +
+                bluetoothManager.getConnectedDevices(BluetoothProfile.GATT_SERVER)
+            (bonded + connected).map { it.address }
+        } catch (e: SecurityException) {
+            // Without BLUETOOTH_CONNECT no device is known, and the request
+            // is left to the BLE scan.
+            emptyList()
+        }
     }
 
     private fun buildBleDeviceFilters(

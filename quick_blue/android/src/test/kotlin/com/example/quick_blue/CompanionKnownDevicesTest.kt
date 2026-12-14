@@ -5,20 +5,57 @@ import org.junit.Test
 
 class CompanionKnownDevicesTest {
     private val address = "C0:F6:90:25:54:76"
+    private val otherAddress = "C0:F6:90:25:54:77"
+
+    private fun filterFor(deviceId: String?) =
+        PlatformBleCompanionFilter(deviceId = deviceId, serviceUuids = emptyList())
 
     @Test
-    fun `a single-device request for a named device asks for it by address`() {
+    fun `a named device that is bonded or connected is known`() {
         assertEquals(
             listOf(address),
             companionKnownDeviceAddresses(
-                listOf(PlatformBleCompanionFilter(deviceId = address, serviceUuids = emptyList())),
+                listOf(filterFor(address)),
                 singleDevice = true,
+                bondedOrConnectedAddresses = listOf(otherAddress, address),
             ),
         )
     }
 
     @Test
-    fun `a named device keeps its address when the filter also describes advertisements`() {
+    fun `a named device that is neither bonded nor connected is not known`() {
+        assertEquals(
+            emptyList<String>(),
+            companionKnownDeviceAddresses(
+                listOf(filterFor(address)),
+                singleDevice = true,
+                bondedOrConnectedAddresses = listOf(otherAddress),
+            ),
+        )
+        assertEquals(
+            emptyList<String>(),
+            companionKnownDeviceAddresses(
+                listOf(filterFor(address)),
+                singleDevice = true,
+                bondedOrConnectedAddresses = emptyList(),
+            ),
+        )
+    }
+
+    @Test
+    fun `a known device is returned as Android spells its address`() {
+        assertEquals(
+            listOf(address),
+            companionKnownDeviceAddresses(
+                listOf(filterFor(address.lowercase())),
+                singleDevice = true,
+                bondedOrConnectedAddresses = listOf(address),
+            ),
+        )
+    }
+
+    @Test
+    fun `a known device stays known when its filter also describes advertisements`() {
         assertEquals(
             listOf(address),
             companionKnownDeviceAddresses(
@@ -31,12 +68,13 @@ class CompanionKnownDevicesTest {
                     ),
                 ),
                 singleDevice = true,
+                bondedOrConnectedAddresses = listOf(address),
             ),
         )
     }
 
     @Test
-    fun `filters without a device id ask for no address`() {
+    fun `filters without a device id know no device`() {
         assertEquals(
             emptyList<String>(),
             companionKnownDeviceAddresses(
@@ -45,38 +83,39 @@ class CompanionKnownDevicesTest {
                     PlatformBleCompanionFilter(namePattern = "Band.*", serviceUuids = emptyList()),
                 ),
                 singleDevice = true,
+                bondedOrConnectedAddresses = listOf(address),
             ),
         )
-        assertEquals(
-            emptyList<String>(),
-            companionKnownDeviceAddresses(emptyList(), singleDevice = true),
-        )
-    }
-
-    @Test
-    fun `a request for several devices asks for no address`() {
         assertEquals(
             emptyList<String>(),
             companionKnownDeviceAddresses(
-                listOf(PlatformBleCompanionFilter(deviceId = address, serviceUuids = emptyList())),
-                singleDevice = false,
+                emptyList(),
+                singleDevice = true,
+                bondedOrConnectedAddresses = listOf(address),
             ),
         )
     }
 
     @Test
-    fun `each named device is asked for once`() {
-        val otherAddress = "C0:F6:90:25:54:77"
+    fun `a request for several devices knows no device`() {
+        assertEquals(
+            emptyList<String>(),
+            companionKnownDeviceAddresses(
+                listOf(filterFor(address)),
+                singleDevice = false,
+                bondedOrConnectedAddresses = listOf(address),
+            ),
+        )
+    }
 
+    @Test
+    fun `a device that is both bonded and connected is known once`() {
         assertEquals(
             listOf(address, otherAddress),
             companionKnownDeviceAddresses(
-                listOf(
-                    PlatformBleCompanionFilter(deviceId = address, serviceUuids = emptyList()),
-                    PlatformBleCompanionFilter(deviceId = otherAddress, serviceUuids = emptyList()),
-                    PlatformBleCompanionFilter(deviceId = address, serviceUuids = listOf("180d")),
-                ),
+                listOf(filterFor(address), filterFor(otherAddress), filterFor(address)),
                 singleDevice = true,
+                bondedOrConnectedAddresses = listOf(address, otherAddress, address),
             ),
         )
     }

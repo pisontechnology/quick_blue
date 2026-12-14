@@ -28,12 +28,14 @@ an association does not replace `device.connect()` or permissions setup.
 Dart method-channel tests verify result mapping, not the user's system picker on
 hardware.[^source3]
 
-A filter's `deviceId` also finds a device that is already bonded or connected,
-when the request is for a single device (the default). Android looks among
-those devices before it scans, and offers the named device without waiting for
-an advertisement; a connected device has usually stopped advertising. The
-filter's other fields describe advertisements and apply to the scan only. JVM
-tests cover which addresses a request names, not Android's lookup.[^known-devices]
+A single-device request (the default) whose filter names a `deviceId` that is
+already bonded or connected asks Android for that address alone. Android then
+offers the device from its bonded and connected devices without a scan; a
+connected device has usually stopped advertising, so a scan would not find it.
+The filter's other fields describe advertisements and are not applied in that
+case, and a bonded device is offered even when it is out of range. Every other
+request is answered by a BLE scan with the filters given. JVM tests cover which
+named devices count as known, not Android's lookup.[^known-devices]
 
 ## Companion device presence
 
@@ -112,7 +114,7 @@ See [platform setup](platform-setup.md), [pairing](pairing.md),
 [connections](connections.md), and [capabilities](capabilities.md).
 
 [^source3]: Android Dart host-API mapping tests.
-[^known-devices]: JVM tests for the addresses an association request names.
+[^known-devices]: JVM tests for which named devices are already bonded or connected.
 [^presence-api]: Dart presence API.
 [^presence-router]: Presence routing between app and background engines.
 [^presence-tests]: JVM presence routing tests.

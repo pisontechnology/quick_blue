@@ -1,10 +1,11 @@
 ## Unreleased
 
 - Fix Android companion association for a device that is already connected or
-  bonded. A single-device request whose filter has a `deviceId` now also asks
-  Android for that address, so Android finds the device among bonded and
-  connected devices instead of waiting for an advertisement a connected device
-  no longer sends. The BLE scan filters are unchanged.
+  bonded. A single-device request whose filter has the `deviceId` of such a
+  device now asks Android for that address alone, so Android offers it from its
+  bonded and connected devices instead of waiting for an advertisement a
+  connected device no longer sends. A bonded device is offered even when it is
+  out of range. Every other request is built as before.
 
 - Add `QuickBlue.connectPersistently` for iOS and macOS: a CoreBluetooth
   connect with no time limit that is made again after a drop, a failed attempt
