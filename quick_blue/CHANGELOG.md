@@ -1,5 +1,8 @@
 ## Unreleased
 
+- Linux: accept bluez 0.9 and dbus 0.8 as well as bluez 0.8.3 and dbus 0.7.14,
+  so an app can take either dbus line that its other Linux packages need.
+
 - Fix Android companion association for a device that is already connected or
   bonded. A single-device request whose filter has the `deviceId` of such a
   device now asks Android for that address alone, so Android offers it from its
