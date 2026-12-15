@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Accept bluez 0.9 and dbus 0.8 as well as bluez 0.8.3 and dbus 0.7.14, so an
+  app can take either dbus line that its other Linux packages need.
 - Map BlueZ authorization failures into cross-platform security recovery.
 - Apply service-data UUID and payload-prefix filters to scan results.
 - Share BlueZ connections across Flutter engines using serialized per-engine
