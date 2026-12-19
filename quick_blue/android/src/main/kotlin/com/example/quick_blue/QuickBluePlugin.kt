@@ -1171,6 +1171,23 @@ class QuickBluePlugin : FlutterPlugin, PluginRegistry.ActivityResultListener,
         )
     }
 
+    override fun requestConnectionPriority(
+        deviceId: String,
+        priority: PlatformConnectionPriority
+    ): Boolean {
+        val gatt = attachedGatt(deviceId)
+            ?: throw FlutterError("IllegalArgument", "Unknown deviceId: $deviceId", null)
+        val accepted = gatt.requestConnectionPriority(
+            when (priority) {
+                PlatformConnectionPriority.BALANCED -> BluetoothGatt.CONNECTION_PRIORITY_BALANCED
+                PlatformConnectionPriority.HIGH -> BluetoothGatt.CONNECTION_PRIORITY_HIGH
+                PlatformConnectionPriority.LOW_POWER -> BluetoothGatt.CONNECTION_PRIORITY_LOW_POWER
+            }
+        )
+        Log.i("QuickBluePlugin", "requestConnectionPriority $deviceId $priority accepted=$accepted")
+        return accepted
+    }
+
     override suspend fun openL2cap(deviceId: String, psm: Long) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             throw FlutterError(

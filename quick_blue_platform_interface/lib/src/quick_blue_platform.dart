@@ -784,6 +784,13 @@ abstract class QuickBluePlatform extends PlatformInterface {
   /// Requests or returns the negotiated MTU, depending on platform support.
   Future<int> requestMtu(String deviceId, int expectedMtu);
 
+  /// Asks for a faster or lower-power link to [deviceId]. Returns whether the
+  /// platform accepted the request; false where it is unsupported.
+  Future<bool> requestConnectionPriority(
+    String deviceId,
+    BleConnectionPriority priority,
+  ) async => false;
+
   /// Opens a BLE L2CAP socket for [deviceId].
   Future<BleL2capSocket> openL2cap(String deviceId, int psm);
 

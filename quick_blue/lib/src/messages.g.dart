@@ -177,6 +177,12 @@ enum PlatformGattStatus {
   failure;
 }
 
+enum PlatformConnectionPriority {
+  balanced,
+  high,
+  lowPower;
+}
+
 class PlatformAndroidScanOptions {
   PlatformAndroidScanOptions({
     required this.scanMode,
@@ -1113,50 +1119,53 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is PlatformGattStatus) {
       buffer.putUint8(139);
       writeValue(buffer, value.index);
-    }    else if (value is PlatformAndroidScanOptions) {
+    }    else if (value is PlatformConnectionPriority) {
       buffer.putUint8(140);
-      writeValue(buffer, value.encode());
-    }    else if (value is PlatformBleCompanionFilter) {
+      writeValue(buffer, value.index);
+    }    else if (value is PlatformAndroidScanOptions) {
       buffer.putUint8(141);
       writeValue(buffer, value.encode());
-    }    else if (value is PlatformCompanionAssociationRequest) {
+    }    else if (value is PlatformBleCompanionFilter) {
       buffer.putUint8(142);
       writeValue(buffer, value.encode());
-    }    else if (value is PlatformCompanionAssociation) {
+    }    else if (value is PlatformCompanionAssociationRequest) {
       buffer.putUint8(143);
       writeValue(buffer, value.encode());
-    }    else if (value is PlatformCapabilities) {
+    }    else if (value is PlatformCompanionAssociation) {
       buffer.putUint8(144);
       writeValue(buffer, value.encode());
-    }    else if (value is PlatformScanResult) {
+    }    else if (value is PlatformCapabilities) {
       buffer.putUint8(145);
       writeValue(buffer, value.encode());
-    }    else if (value is PlatformConnectionStateChange) {
+    }    else if (value is PlatformScanResult) {
       buffer.putUint8(146);
       writeValue(buffer, value.encode());
-    }    else if (value is PlatformBondStateChange) {
+    }    else if (value is PlatformConnectionStateChange) {
       buffer.putUint8(147);
       writeValue(buffer, value.encode());
-    }    else if (value is PlatformServiceDiscovered) {
+    }    else if (value is PlatformBondStateChange) {
       buffer.putUint8(148);
       writeValue(buffer, value.encode());
-    }    else if (value is PlatformCharacteristic) {
+    }    else if (value is PlatformServiceDiscovered) {
       buffer.putUint8(149);
       writeValue(buffer, value.encode());
-    }    else if (value is PlatformMtuChange) {
+    }    else if (value is PlatformCharacteristic) {
       buffer.putUint8(150);
       writeValue(buffer, value.encode());
-    }    else if (value is PlatformCharacteristicValueChanged) {
+    }    else if (value is PlatformMtuChange) {
       buffer.putUint8(151);
       writeValue(buffer, value.encode());
-    }    else if (value is PlatformL2CapSocketEvent) {
+    }    else if (value is PlatformCharacteristicValueChanged) {
       buffer.putUint8(152);
       writeValue(buffer, value.encode());
-    }    else if (value is PlatformGattServiceChange) {
+    }    else if (value is PlatformL2CapSocketEvent) {
       buffer.putUint8(153);
       writeValue(buffer, value.encode());
-    }    else if (value is PlatformCompanionPresence) {
+    }    else if (value is PlatformGattServiceChange) {
       buffer.putUint8(154);
+      writeValue(buffer, value.encode());
+    }    else if (value is PlatformCompanionPresence) {
+      buffer.putUint8(155);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -1200,34 +1209,37 @@ class _PigeonCodec extends StandardMessageCodec {
         final value = readValue(buffer) as int?;
         return value == null ? null : PlatformGattStatus.values[value];
       case 140:
-        return PlatformAndroidScanOptions.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : PlatformConnectionPriority.values[value];
       case 141:
-        return PlatformBleCompanionFilter.decode(readValue(buffer)!);
+        return PlatformAndroidScanOptions.decode(readValue(buffer)!);
       case 142:
-        return PlatformCompanionAssociationRequest.decode(readValue(buffer)!);
+        return PlatformBleCompanionFilter.decode(readValue(buffer)!);
       case 143:
-        return PlatformCompanionAssociation.decode(readValue(buffer)!);
+        return PlatformCompanionAssociationRequest.decode(readValue(buffer)!);
       case 144:
-        return PlatformCapabilities.decode(readValue(buffer)!);
+        return PlatformCompanionAssociation.decode(readValue(buffer)!);
       case 145:
-        return PlatformScanResult.decode(readValue(buffer)!);
+        return PlatformCapabilities.decode(readValue(buffer)!);
       case 146:
-        return PlatformConnectionStateChange.decode(readValue(buffer)!);
+        return PlatformScanResult.decode(readValue(buffer)!);
       case 147:
-        return PlatformBondStateChange.decode(readValue(buffer)!);
+        return PlatformConnectionStateChange.decode(readValue(buffer)!);
       case 148:
-        return PlatformServiceDiscovered.decode(readValue(buffer)!);
+        return PlatformBondStateChange.decode(readValue(buffer)!);
       case 149:
-        return PlatformCharacteristic.decode(readValue(buffer)!);
+        return PlatformServiceDiscovered.decode(readValue(buffer)!);
       case 150:
-        return PlatformMtuChange.decode(readValue(buffer)!);
+        return PlatformCharacteristic.decode(readValue(buffer)!);
       case 151:
-        return PlatformCharacteristicValueChanged.decode(readValue(buffer)!);
+        return PlatformMtuChange.decode(readValue(buffer)!);
       case 152:
-        return PlatformL2CapSocketEvent.decode(readValue(buffer)!);
+        return PlatformCharacteristicValueChanged.decode(readValue(buffer)!);
       case 153:
-        return PlatformGattServiceChange.decode(readValue(buffer)!);
+        return PlatformL2CapSocketEvent.decode(readValue(buffer)!);
       case 154:
+        return PlatformGattServiceChange.decode(readValue(buffer)!);
+      case 155:
         return PlatformCompanionPresence.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -1674,6 +1686,25 @@ class QuickBlueApi {
         isNullValid: true,
     )
     ;
+  }
+
+  Future<bool> requestConnectionPriority(String deviceId, PlatformConnectionPriority priority) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.quick_blue.QuickBlueApi.requestConnectionPriority$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[deviceId, priority]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
   }
 
   Future<void> openL2cap(String deviceId, int psm) async {

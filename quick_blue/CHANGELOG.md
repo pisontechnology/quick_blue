@@ -1,5 +1,8 @@
 ## Unreleased
 
+- Add `requestConnectionPriority` on Android, to ask for a fast or low-power
+  link. Other platforms return false.
+
 - Linux: accept bluez 0.9 and dbus 0.8 as well as bluez 0.8.3 and dbus 0.7.14,
   so an app can take either dbus line that its other Linux packages need.
 

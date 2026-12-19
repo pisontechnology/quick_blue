@@ -456,6 +456,12 @@ class BluetoothDevice {
     );
   }
 
+  /// Asks for a faster or lower-power link. Android only; returns false
+  /// where unsupported. The device may still request other parameters.
+  Future<bool> requestConnectionPriority(BleConnectionPriority priority) {
+    return _platform.requestConnectionPriority(deviceId, priority);
+  }
+
   /// Opens a BLE L2CAP socket for this device.
   Future<BleL2capSocket> openL2cap(int psm) {
     return QuickBlueInstrumentation.observeFuture<BleL2capSocket>(

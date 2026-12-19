@@ -111,6 +111,14 @@ stack, which forgets the address type of devices it saw before. A device built
 from the address alone is then taken as public, so a device with a random
 address never connects until a scan reports it again.[^source4]
 
+## Connection priority
+
+`device(id).requestConnectionPriority(priority)` calls
+`BluetoothGatt.requestConnectionPriority`: `high` for fast transfers,
+`lowPower` to save power while a connection idles, `balanced` for Android's
+default. It returns whether Android accepted the request. The peripheral can
+still request other parameters afterwards. Other platforms return false.[^source4]
+
 See [platform setup](platform-setup.md), [pairing](pairing.md),
 [connections](connections.md), and [capabilities](capabilities.md).
 

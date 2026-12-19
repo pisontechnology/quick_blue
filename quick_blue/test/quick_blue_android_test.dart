@@ -29,6 +29,7 @@ void main() {
     'dev.flutter.pigeon.quick_blue.QuickBlueApi.readValue',
     'dev.flutter.pigeon.quick_blue.QuickBlueApi.writeValue',
     'dev.flutter.pigeon.quick_blue.QuickBlueApi.requestMtu',
+    'dev.flutter.pigeon.quick_blue.QuickBlueApi.requestConnectionPriority',
     'dev.flutter.pigeon.quick_blue.QuickBlueApi.openL2cap',
     'dev.flutter.pigeon.quick_blue.QuickBlueApi.closeL2cap',
     'dev.flutter.pigeon.quick_blue.QuickBlueApi.writeL2cap',
@@ -238,6 +239,30 @@ void main() {
         sentMessages['dev.flutter.pigeon.quick_blue.QuickBlueApi.requestMtu'],
         <Object?>['device-a', 512],
       );
+    });
+
+    test('requestConnectionPriority sends the priority', () async {
+      Object? sent;
+      binaryMessenger.setMockDecodedMessageHandler<Object?>(
+        const BasicMessageChannel<Object?>(
+          'dev.flutter.pigeon.quick_blue.QuickBlueApi.requestConnectionPriority',
+          messages.QuickBlueApi.pigeonChannelCodec,
+        ),
+        (message) async {
+          sent = message;
+          return <Object?>[true];
+        },
+      );
+
+      final accepted = await QuickBlueAndroid()
+          .device('device-a')
+          .requestConnectionPriority(BleConnectionPriority.lowPower);
+
+      expect(accepted, isTrue);
+      expect(sent, <Object?>[
+        'device-a',
+        messages.PlatformConnectionPriority.lowPower,
+      ]);
     });
 
     test('read maps authentication failures to security errors', () async {

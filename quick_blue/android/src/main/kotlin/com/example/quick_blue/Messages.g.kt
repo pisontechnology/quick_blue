@@ -337,6 +337,18 @@ enum class PlatformGattStatus(val raw: Int) {
   }
 }
 
+enum class PlatformConnectionPriority(val raw: Int) {
+  BALANCED(0),
+  HIGH(1),
+  LOW_POWER(2);
+
+  companion object {
+    fun ofRaw(raw: Int): PlatformConnectionPriority? {
+      return values().firstOrNull { it.raw == raw }
+    }
+  }
+}
+
 /** Generated class from Pigeon that represents data sent in messages. */
 data class PlatformAndroidScanOptions (
   val scanMode: PlatformAndroidScanMode,
@@ -1126,76 +1138,81 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
         }
       }
       140.toByte() -> {
-        return (readValue(buffer) as? List<Any?>)?.let {
-          PlatformAndroidScanOptions.fromList(it)
+        return (readValue(buffer) as Long?)?.let {
+          PlatformConnectionPriority.ofRaw(it.toInt())
         }
       }
       141.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PlatformBleCompanionFilter.fromList(it)
+          PlatformAndroidScanOptions.fromList(it)
         }
       }
       142.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PlatformCompanionAssociationRequest.fromList(it)
+          PlatformBleCompanionFilter.fromList(it)
         }
       }
       143.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PlatformCompanionAssociation.fromList(it)
+          PlatformCompanionAssociationRequest.fromList(it)
         }
       }
       144.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PlatformCapabilities.fromList(it)
+          PlatformCompanionAssociation.fromList(it)
         }
       }
       145.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PlatformScanResult.fromList(it)
+          PlatformCapabilities.fromList(it)
         }
       }
       146.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PlatformConnectionStateChange.fromList(it)
+          PlatformScanResult.fromList(it)
         }
       }
       147.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PlatformBondStateChange.fromList(it)
+          PlatformConnectionStateChange.fromList(it)
         }
       }
       148.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PlatformServiceDiscovered.fromList(it)
+          PlatformBondStateChange.fromList(it)
         }
       }
       149.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PlatformCharacteristic.fromList(it)
+          PlatformServiceDiscovered.fromList(it)
         }
       }
       150.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PlatformMtuChange.fromList(it)
+          PlatformCharacteristic.fromList(it)
         }
       }
       151.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PlatformCharacteristicValueChanged.fromList(it)
+          PlatformMtuChange.fromList(it)
         }
       }
       152.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PlatformL2CapSocketEvent.fromList(it)
+          PlatformCharacteristicValueChanged.fromList(it)
         }
       }
       153.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PlatformGattServiceChange.fromList(it)
+          PlatformL2CapSocketEvent.fromList(it)
         }
       }
       154.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          PlatformGattServiceChange.fromList(it)
+        }
+      }
+      155.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
           PlatformCompanionPresence.fromList(it)
         }
@@ -1249,64 +1266,68 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
         stream.write(139)
         writeValue(stream, value.raw.toLong())
       }
-      is PlatformAndroidScanOptions -> {
+      is PlatformConnectionPriority -> {
         stream.write(140)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is PlatformBleCompanionFilter -> {
+      is PlatformAndroidScanOptions -> {
         stream.write(141)
         writeValue(stream, value.toList())
       }
-      is PlatformCompanionAssociationRequest -> {
+      is PlatformBleCompanionFilter -> {
         stream.write(142)
         writeValue(stream, value.toList())
       }
-      is PlatformCompanionAssociation -> {
+      is PlatformCompanionAssociationRequest -> {
         stream.write(143)
         writeValue(stream, value.toList())
       }
-      is PlatformCapabilities -> {
+      is PlatformCompanionAssociation -> {
         stream.write(144)
         writeValue(stream, value.toList())
       }
-      is PlatformScanResult -> {
+      is PlatformCapabilities -> {
         stream.write(145)
         writeValue(stream, value.toList())
       }
-      is PlatformConnectionStateChange -> {
+      is PlatformScanResult -> {
         stream.write(146)
         writeValue(stream, value.toList())
       }
-      is PlatformBondStateChange -> {
+      is PlatformConnectionStateChange -> {
         stream.write(147)
         writeValue(stream, value.toList())
       }
-      is PlatformServiceDiscovered -> {
+      is PlatformBondStateChange -> {
         stream.write(148)
         writeValue(stream, value.toList())
       }
-      is PlatformCharacteristic -> {
+      is PlatformServiceDiscovered -> {
         stream.write(149)
         writeValue(stream, value.toList())
       }
-      is PlatformMtuChange -> {
+      is PlatformCharacteristic -> {
         stream.write(150)
         writeValue(stream, value.toList())
       }
-      is PlatformCharacteristicValueChanged -> {
+      is PlatformMtuChange -> {
         stream.write(151)
         writeValue(stream, value.toList())
       }
-      is PlatformL2CapSocketEvent -> {
+      is PlatformCharacteristicValueChanged -> {
         stream.write(152)
         writeValue(stream, value.toList())
       }
-      is PlatformGattServiceChange -> {
+      is PlatformL2CapSocketEvent -> {
         stream.write(153)
         writeValue(stream, value.toList())
       }
-      is PlatformCompanionPresence -> {
+      is PlatformGattServiceChange -> {
         stream.write(154)
+        writeValue(stream, value.toList())
+      }
+      is PlatformCompanionPresence -> {
+        stream.write(155)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -1342,6 +1363,7 @@ interface QuickBlueApi {
   suspend fun readValue(deviceId: String, service: String, characteristic: String): ByteArray
   suspend fun writeValue(deviceId: String, service: String, characteristic: String, value: ByteArray, bleOutputProperty: PlatformBleOutputProperty)
   fun requestMtu(deviceId: String, expectedMtu: Long)
+  fun requestConnectionPriority(deviceId: String, priority: PlatformConnectionPriority): Boolean
   suspend fun openL2cap(deviceId: String, psm: Long)
   fun closeL2cap(deviceId: String)
   fun writeL2cap(deviceId: String, value: ByteArray)
@@ -1766,6 +1788,24 @@ interface QuickBlueApi {
             val wrapped: List<Any?> = try {
               api.requestMtu(deviceIdArg, expectedMtuArg)
               listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.quick_blue.QuickBlueApi.requestConnectionPriority$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val deviceIdArg = args[0] as String
+            val priorityArg = args[1] as PlatformConnectionPriority
+            val wrapped: List<Any?> = try {
+              listOf(api.requestConnectionPriority(deviceIdArg, priorityArg))
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)
             }
