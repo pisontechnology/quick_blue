@@ -1749,6 +1749,18 @@ class BleInputProperty {
   String toString() => value;
 }
 
+/// Android link speed for a connected device, as `BluetoothGatt` priorities.
+enum BleConnectionPriority {
+  /// Android's default.
+  balanced,
+
+  /// A short interval, for fast transfers.
+  high,
+
+  /// A long interval, to save power while idle.
+  lowPower,
+}
+
 /// Characteristic write mode.
 class BleOutputProperty {
   /// Write with response.

@@ -303,6 +303,18 @@ class QuickBlueAndroid extends QuickBluePlatform {
   }
 
   @override
+  Future<bool> requestConnectionPriority(
+    String deviceId,
+    BleConnectionPriority priority,
+  ) {
+    _ensureInitialized();
+    return _api.requestConnectionPriority(
+      deviceId,
+      messages.PlatformConnectionPriority.values.byName(priority.name),
+    );
+  }
+
+  @override
   Stream<BlueScanResult> get scanResultStream => _scanResultStream;
 
   @override

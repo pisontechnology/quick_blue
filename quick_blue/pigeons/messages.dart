@@ -164,6 +164,10 @@ abstract class QuickBlueApi {
     PlatformBleOutputProperty bleOutputProperty,
   );
   void requestMtu(String deviceId, int expectedMtu);
+  bool requestConnectionPriority(
+    String deviceId,
+    PlatformConnectionPriority priority,
+  );
 
   @async
   void openL2cap(String deviceId, int psm);
@@ -200,6 +204,8 @@ enum PlatformConnectionState {
 }
 
 enum PlatformGattStatus { success, failure }
+
+enum PlatformConnectionPriority { balanced, high, lowPower }
 
 class PlatformConnectionStateChange {
   PlatformConnectionStateChange({
