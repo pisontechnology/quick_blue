@@ -4,7 +4,7 @@ title: "Android companion association"
 description: "Keep companion UI separate from BLE connections, check OS support and route presence wake-ups."
 tags: ["android", "companion", "presence"]
 
-sources: [{"id": "source1", "resource": "../quick_blue_core/lib/src/quick_blue.dart"}, {"id": "source2", "resource": "../quick_blue_platform_interface/lib/models.dart"}, {"id": "source3", "resource": "../quick_blue/test/quick_blue_android_test.dart"}, {"id": "source4", "resource": "../quick_blue/android/src/main/kotlin/com/example/quick_blue/QuickBluePlugin.kt"}, {"id": "presence-api", "resource": "../quick_blue/lib/src/companion_presence.dart"}, {"id": "presence-router", "resource": "../quick_blue/android/src/main/kotlin/com/example/quick_blue/CompanionPresenceRouter.kt"}, {"id": "presence-tests", "resource": "../quick_blue/android/src/test/kotlin/com/example/quick_blue/CompanionPresenceRouterTest.kt"}, {"id": "known-devices", "resource": "../quick_blue/android/src/test/kotlin/com/example/quick_blue/CompanionKnownDevicesTest.kt"}]
+sources: [{"id": "source1", "resource": "../quick_blue_core/lib/src/quick_blue.dart"}, {"id": "source2", "resource": "../quick_blue_platform_interface/lib/models.dart"}, {"id": "source3", "resource": "../quick_blue/test/quick_blue_android_test.dart"}, {"id": "source4", "resource": "../quick_blue/android/src/main/kotlin/com/example/quick_blue/QuickBluePlugin.kt"}, {"id": "presence-api", "resource": "../quick_blue/lib/src/companion_presence.dart"}, {"id": "presence-router", "resource": "../quick_blue/android/src/main/kotlin/com/example/quick_blue/CompanionPresenceRouter.kt"}, {"id": "presence-handoff", "resource": "../quick_blue/android/src/main/kotlin/com/example/quick_blue/AndroidGattBroker.kt"}, {"id": "presence-tests", "resource": "../quick_blue/android/src/test/kotlin/com/example/quick_blue/CompanionPresenceRouterTest.kt"}, {"id": "known-devices", "resource": "../quick_blue/android/src/test/kotlin/com/example/quick_blue/CompanionKnownDevicesTest.kt"}]
 ---
 
 # Android companion association
@@ -54,6 +54,9 @@ subscription when it is done, then calls `stopBackgroundEngine()`; a device that
 returns meanwhile starts a new background engine. An app engine that starts
 listening stops the background engine and receives the present devices; when it
 stops listening or detaches, a background engine takes them over.[^presence-router]
+A connected link the stopped background engine held alone stays open for 5 s,
+so an engine that connects to that device meanwhile attaches to the open link
+instead of reconnecting; otherwise the link closes then.[^presence-handoff]
 On Android 16 a device stays present while any presence source still sees it.
 
 Dart fragment; `onBandPresence` and `associationId` are placeholders:
@@ -126,5 +129,6 @@ See [platform setup](platform-setup.md), [pairing](pairing.md),
 [^known-devices]: JVM tests for which named devices are already bonded or connected.
 [^presence-api]: Dart presence API.
 [^presence-router]: Presence routing between app and background engines.
+[^presence-handoff]: `AndroidGattBroker.detach` keeping links for a stopped presence engine.
 [^presence-tests]: JVM presence routing tests.
 [^source4]: Android `QuickBluePlugin.connect` and `ScannedDevices`.

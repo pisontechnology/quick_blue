@@ -128,7 +128,7 @@ class QuickBluePlugin : FlutterPlugin, PluginRegistry.ActivityResultListener,
         bluetoothManager.adapter.bluetoothLeScanner?.stopScan(scanCallback)
         isAttachedToEngine = false
 
-        val unclaimedNotifications = AndroidGattBroker.detach(this)
+        val unclaimedNotifications = AndroidGattBroker.detach(this, keepsLinksOnDetach)
         disableUnclaimedNotifications(unclaimedNotifications)
 
         executor.execute {
@@ -197,6 +197,9 @@ class QuickBluePlugin : FlutterPlugin, PluginRegistry.ActivityResultListener,
     private var isAttachedToEngine = false
     override val isGattClientAttached: Boolean
         get() = isAttachedToEngine
+
+    /** Set on a background engine being stopped, for the engine taking over. */
+    internal var keepsLinksOnDetach = false
     private var activeScanRssi: Long? = null
 
     private var activity: Activity? = null

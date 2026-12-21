@@ -1,5 +1,9 @@
 ## Unreleased
 
+- Android: when a companion presence background engine is stopped, a connected
+  link it held alone stays open for 5 s, so an app engine taking over can
+  attach to it instead of reconnecting. The link closes then if no engine has.
+
 - Add `requestConnectionPriority` on Android, to ask for a fast or low-power
   link. Other platforms return false.
 
