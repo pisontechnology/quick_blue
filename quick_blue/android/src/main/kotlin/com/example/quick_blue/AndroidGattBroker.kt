@@ -135,6 +135,7 @@ internal object AndroidGattBroker {
     // Leave enough time for normal stacks while completing before the common
     // three-second application timeout.
     private const val DISCONNECT_RECONCILIATION_TIMEOUT_MILLISECONDS = 2_000L
+    private const val HANDOFF_MILLISECONDS = 5_000L
 
     private val lock = Any()
     private val knownGatts = IdentityResourceRegistry<BluetoothGatt>()
@@ -277,30 +278,62 @@ internal object AndroidGattBroker {
         return if (plan.detachOnly) plan.unclaimedNotifications else emptyList()
     }
 
-    fun detach(client: AndroidGattClient): List<NotificationKey> {
+    /**
+     * Detaches [client] from its links. With [keepLinks], a connected link no
+     * other client holds stays open for [HANDOFF_MILLISECONDS], so an engine
+     * taking over can attach to it, and closes then if none has.
+     */
+    fun detach(client: AndroidGattClient, keepLinks: Boolean = false): List<NotificationKey> {
         val gattsToClose = mutableListOf<BluetoothGatt>()
+        val gattsKept = mutableListOf<BluetoothGatt>()
         val unclaimed = synchronized(lock) {
             connectionClients.deviceIdsFor(client).forEach { deviceId ->
-                if (connectionClients.detach(deviceId, client)) {
-                    operationQueue.failPending(deviceId)
-                    connectionStates.remove(deviceId)
-                    knownGatts.remove(deviceId)?.let { gatt ->
-                        pendingDisconnects.finish(deviceId, gatt)
-                        gattsToClose.add(gatt)
-                    }
+                if (!connectionClients.detach(deviceId, client)) return@forEach
+                val gatt = knownGatts[deviceId]
+                if (keepLinks && gatt != null &&
+                    connectionStates[deviceId] == BluetoothGatt.STATE_CONNECTED
+                ) {
+                    gattsKept.add(gatt)
+                } else {
+                    forgetLink(deviceId)?.let(gattsToClose::add)
                 }
             }
             notificationClaims.removeClient(client)
         }
-        gattsToClose.forEach { gatt ->
-            try {
-                gatt.disconnect()
-                gatt.close()
-            } catch (error: Exception) {
-                Log.e("AndroidGattBroker", "Failed to close ${gatt.device.address}", error)
-            }
+        gattsKept.forEach { gatt ->
+            Handler(Looper.getMainLooper()).postDelayed(
+                { closeIfUnclaimed(gatt) },
+                HANDOFF_MILLISECONDS,
+            )
         }
+        gattsToClose.forEach { close(it) }
         return unclaimed
+    }
+
+    // Called with lock held.
+    private fun forgetLink(deviceId: String): BluetoothGatt? {
+        operationQueue.failPending(deviceId)
+        connectionStates.remove(deviceId)
+        return knownGatts.remove(deviceId)?.also { pendingDisconnects.finish(deviceId, it) }
+    }
+
+    private fun closeIfUnclaimed(gatt: BluetoothGatt) {
+        val deviceId = gatt.device.address
+        val unclaimed = synchronized(lock) {
+            knownGatts.isCurrent(deviceId, gatt) &&
+                connectionClients.clientCount(deviceId) == 0 &&
+                forgetLink(deviceId) != null
+        }
+        if (unclaimed) close(gatt)
+    }
+
+    private fun close(gatt: BluetoothGatt) {
+        try {
+            gatt.disconnect()
+            gatt.close()
+        } catch (error: Exception) {
+            Log.e("AndroidGattBroker", "Failed to close ${gatt.device.address}", error)
+        }
     }
 
     fun enqueue(operation: GattOperation<BluetoothGatt>) = operationQueue.enqueue(operation)

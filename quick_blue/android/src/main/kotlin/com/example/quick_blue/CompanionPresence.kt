@@ -108,6 +108,9 @@ internal object CompanionPresenceDispatcher {
             engine?.plugins?.get(QuickBluePlugin::class.java) === listener
 
         override fun destroy() {
+            // An app engine taking over attaches to the links this one leaves.
+            (engine?.plugins?.get(QuickBluePlugin::class.java) as? QuickBluePlugin)
+                ?.keepsLinksOnDetach = true
             engine?.destroy()
             engine = null
         }
