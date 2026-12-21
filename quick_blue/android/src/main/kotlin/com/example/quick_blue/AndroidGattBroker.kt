@@ -141,6 +141,10 @@ internal object AndroidGattBroker {
     private val knownGatts = IdentityResourceRegistry<BluetoothGatt>()
     private val connectionStates = mutableMapOf<String, Int>()
     private val connectionClients = ConnectionClientSet<AndroidGattClient>()
+
+    // The latest kept-link handoff per device, so an earlier one's timer
+    // can't close a link a later handoff kept.
+    private val handoffs = mutableMapOf<String, Any>()
     private val notificationClaims =
         NotificationClaimSet<NotificationKey, AndroidGattClient, PlatformBleInputProperty>()
     private val operationQueue = GattOperationQueue(::gatt)
@@ -285,7 +289,7 @@ internal object AndroidGattBroker {
      */
     fun detach(client: AndroidGattClient, keepLinks: Boolean = false): List<NotificationKey> {
         val gattsToClose = mutableListOf<BluetoothGatt>()
-        val gattsKept = mutableListOf<BluetoothGatt>()
+        val gattsKept = mutableListOf<Pair<BluetoothGatt, Any>>()
         val unclaimed = synchronized(lock) {
             connectionClients.deviceIdsFor(client).forEach { deviceId ->
                 if (!connectionClients.detach(deviceId, client)) return@forEach
@@ -293,16 +297,18 @@ internal object AndroidGattBroker {
                 if (keepLinks && gatt != null &&
                     connectionStates[deviceId] == BluetoothGatt.STATE_CONNECTED
                 ) {
-                    gattsKept.add(gatt)
+                    val handoff = Any()
+                    handoffs[deviceId] = handoff
+                    gattsKept.add(gatt to handoff)
                 } else {
                     forgetLink(deviceId)?.let(gattsToClose::add)
                 }
             }
             notificationClaims.removeClient(client)
         }
-        gattsKept.forEach { gatt ->
+        gattsKept.forEach { (gatt, handoff) ->
             Handler(Looper.getMainLooper()).postDelayed(
-                { closeIfUnclaimed(gatt) },
+                { closeIfUnclaimed(gatt, handoff) },
                 HANDOFF_MILLISECONDS,
             )
         }
@@ -317,9 +323,11 @@ internal object AndroidGattBroker {
         return knownGatts.remove(deviceId)?.also { pendingDisconnects.finish(deviceId, it) }
     }
 
-    private fun closeIfUnclaimed(gatt: BluetoothGatt) {
+    private fun closeIfUnclaimed(gatt: BluetoothGatt, handoff: Any) {
         val deviceId = gatt.device.address
         val unclaimed = synchronized(lock) {
+            if (handoffs[deviceId] !== handoff) return@synchronized false
+            handoffs.remove(deviceId)
             knownGatts.isCurrent(deviceId, gatt) &&
                 connectionClients.clientCount(deviceId) == 0 &&
                 forgetLink(deviceId) != null
