@@ -11,7 +11,7 @@ class CompanionPresenceRouterTest {
     }
 
     private class FakeEngine : BackgroundPresenceEngine<Listener> {
-        var canStart = true
+        override var canStart = true
         var starts = 0
         var destroys = 0
         var listener: Listener? = null
@@ -149,6 +149,9 @@ class CompanionPresenceRouterTest {
         assertTrue(router.handsOver(app, "AA:BB:CC:DD:EE:01"))
         assertFalse(router.handsOver(app, "AA:BB:CC:DD:EE:02"))
         assertFalse(router.handsOver(Listener("other"), "AA:BB:CC:DD:EE:01"))
+
+        engine.canStart = false
+        assertFalse(router.handsOver(app, "AA:BB:CC:DD:EE:01"))
     }
 
     @Test

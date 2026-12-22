@@ -4,6 +4,9 @@ internal enum class PresenceSource { BLE, BLUETOOTH, SELF_MANAGED, COMBINED }
 
 /** The Flutter engine that handles presence while no app engine listens. */
 internal interface BackgroundPresenceEngine<Listener> {
+    /** Whether an entry point is registered to start. */
+    val canStart: Boolean
+
     /** Starts the engine's Dart entry point; false when none could start. */
     fun start(): Boolean
 
@@ -60,7 +63,7 @@ internal class CompanionPresenceRouter<Listener : Any>(
 
     /** Whether a background engine takes [deviceId] over once [listener] goes away. */
     fun handsOver(listener: Listener, deviceId: String): Boolean =
-        appListener === listener &&
+        appListener === listener && backgroundEngine.canStart &&
             presentAssociations().any { knownAddresses[it].equals(deviceId, ignoreCase = true) }
 
     /** The listener's Dart stopped listening, or its engine went away. */

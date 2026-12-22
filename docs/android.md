@@ -59,7 +59,8 @@ so an engine that connects to that device meanwhile attaches to the open link
 instead of reconnecting; otherwise the link closes then.[^presence-handoff]
 When the listening app engine detaches, as when the user swipes the app away, a
 link it held alone to a present device stays open for 15 s for the background
-engine that takes over, which has yet to start.[^presence-handoff]
+engine that takes over, which has yet to start. Without a registered entry point
+the link closes at once.[^presence-handoff]
 On Android 16 a device stays present while any presence source still sees it.
 
 Dart fragment; `onBandPresence` and `associationId` are placeholders:
