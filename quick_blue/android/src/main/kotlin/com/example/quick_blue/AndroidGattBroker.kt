@@ -135,7 +135,6 @@ internal object AndroidGattBroker {
     // Leave enough time for normal stacks while completing before the common
     // three-second application timeout.
     private const val DISCONNECT_RECONCILIATION_TIMEOUT_MILLISECONDS = 2_000L
-    private const val HANDOFF_MILLISECONDS = 5_000L
 
     private val lock = Any()
     private val knownGatts = IdentityResourceRegistry<BluetoothGatt>()
@@ -283,33 +282,37 @@ internal object AndroidGattBroker {
     }
 
     /**
-     * Detaches [client] from its links. With [keepLinks], a connected link no
-     * other client holds stays open for [HANDOFF_MILLISECONDS], so an engine
-     * taking over can attach to it, and closes then if none has.
+     * Detaches [client] from its links. A connected link no other client holds
+     * stays open for the milliseconds [keepLinkFor] gives its device, so an
+     * engine taking over can attach to it, and closes then if none has.
      */
-    fun detach(client: AndroidGattClient, keepLinks: Boolean = false): List<NotificationKey> {
+    fun detach(
+        client: AndroidGattClient,
+        keepLinkFor: (deviceId: String) -> Long,
+    ): List<NotificationKey> {
         val gattsToClose = mutableListOf<BluetoothGatt>()
-        val gattsKept = mutableListOf<Pair<BluetoothGatt, Any>>()
+        val gattsKept = mutableListOf<Triple<BluetoothGatt, Any, Long>>()
         val unclaimed = synchronized(lock) {
             connectionClients.deviceIdsFor(client).forEach { deviceId ->
                 if (!connectionClients.detach(deviceId, client)) return@forEach
                 val gatt = knownGatts[deviceId]
-                if (keepLinks && gatt != null &&
+                val keepFor = keepLinkFor(deviceId)
+                if (keepFor > 0 && gatt != null &&
                     connectionStates[deviceId] == BluetoothGatt.STATE_CONNECTED
                 ) {
                     val handoff = Any()
                     handoffs[deviceId] = handoff
-                    gattsKept.add(gatt to handoff)
+                    gattsKept.add(Triple(gatt, handoff, keepFor))
                 } else {
                     forgetLink(deviceId)?.let(gattsToClose::add)
                 }
             }
             notificationClaims.removeClient(client)
         }
-        gattsKept.forEach { (gatt, handoff) ->
+        gattsKept.forEach { (gatt, handoff, keepFor) ->
             Handler(Looper.getMainLooper()).postDelayed(
                 { closeIfUnclaimed(gatt, handoff) },
-                HANDOFF_MILLISECONDS,
+                keepFor,
             )
         }
         gattsToClose.forEach { close(it) }

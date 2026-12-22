@@ -58,6 +58,11 @@ internal class CompanionPresenceRouter<Listener : Any>(
         }
     }
 
+    /** Whether a background engine takes [deviceId] over once [listener] goes away. */
+    fun handsOver(listener: Listener, deviceId: String): Boolean =
+        appListener === listener &&
+            presentAssociations().any { knownAddresses[it].equals(deviceId, ignoreCase = true) }
+
     /** The listener's Dart stopped listening, or its engine went away. */
     fun stopListening(listener: Listener) {
         if (backgroundListener === listener) backgroundListener = null

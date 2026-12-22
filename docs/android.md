@@ -57,6 +57,9 @@ stops listening or detaches, a background engine takes them over.[^presence-rout
 A connected link the stopped background engine held alone stays open for 5 s,
 so an engine that connects to that device meanwhile attaches to the open link
 instead of reconnecting; otherwise the link closes then.[^presence-handoff]
+When the listening app engine detaches, as when the user swipes the app away, a
+link it held alone to a present device stays open for 15 s for the background
+engine that takes over, which has yet to start.[^presence-handoff]
 On Android 16 a device stays present while any presence source still sees it.
 
 Dart fragment; `onBandPresence` and `associationId` are placeholders:
@@ -129,6 +132,6 @@ See [platform setup](platform-setup.md), [pairing](pairing.md),
 [^known-devices]: JVM tests for which named devices are already bonded or connected.
 [^presence-api]: Dart presence API.
 [^presence-router]: Presence routing between app and background engines.
-[^presence-handoff]: `AndroidGattBroker.detach` keeping links for a stopped presence engine.
+[^presence-handoff]: `AndroidGattBroker.detach` keeping links for the engine taking over.
 [^presence-tests]: JVM presence routing tests.
 [^source4]: Android `QuickBluePlugin.connect` and `ScannedDevices`.

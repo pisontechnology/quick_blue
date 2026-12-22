@@ -35,7 +35,9 @@ application process alive.
 On Android, an app engine that starts listening to companion presence stops the
 background engine before it can attach. A connected link that engine held alone
 stays open for 5 s, so connecting to the device in that window attaches to the
-open link; see [Android companion association](android.md).
+open link. The other way, when the app engine listening to presence detaches, its
+links to present devices stay open for 15 s, since the background engine only
+starts then. See [Android companion association](android.md).
 
 Darwin can connect directly to a stable peripheral UUID already known to
 CoreBluetooth; a preceding scan is not always necessary.

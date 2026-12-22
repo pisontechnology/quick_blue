@@ -1,6 +1,7 @@
 package com.example.quick_blue
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -135,6 +136,19 @@ class CompanionPresenceRouterTest {
         val background = engine.listener!!
         router.listen(background)
         assertEquals(listOf(presence(1, true)), background.received)
+    }
+
+    @Test
+    fun `only the app listener hands over, and only present devices`() {
+        val app = Listener("app")
+        router.listen(app)
+        router.onSourceChanged(1, null, PresenceSource.COMBINED, true)
+        router.onSourceChanged(2, null, PresenceSource.COMBINED, true)
+        router.onSourceChanged(2, null, PresenceSource.COMBINED, false)
+
+        assertTrue(router.handsOver(app, "AA:BB:CC:DD:EE:01"))
+        assertFalse(router.handsOver(app, "AA:BB:CC:DD:EE:02"))
+        assertFalse(router.handsOver(Listener("other"), "AA:BB:CC:DD:EE:01"))
     }
 
     @Test

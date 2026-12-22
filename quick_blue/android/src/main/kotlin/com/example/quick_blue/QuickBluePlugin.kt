@@ -65,6 +65,11 @@ import java.util.regex.Pattern
 private const val SELECT_DEVICE_REQUEST_CODE = 10011
 private const val PAIRING_TIMEOUT_MILLIS = 30_000L
 
+// How long a link stays open for the engine taking over from a detaching one.
+// A background engine only starts then; an app engine is already running.
+private const val BACKGROUND_TAKEOVER_MILLIS = 15_000L
+private const val APP_TAKEOVER_MILLIS = 5_000L
+
 private fun gattError(message: String, status: Int): FlutterError {
     return FlutterError(
         "GattError",
@@ -128,7 +133,7 @@ class QuickBluePlugin : FlutterPlugin, PluginRegistry.ActivityResultListener,
         bluetoothManager.adapter.bluetoothLeScanner?.stopScan(scanCallback)
         isAttachedToEngine = false
 
-        val unclaimedNotifications = AndroidGattBroker.detach(this, keepsLinksOnDetach)
+        val unclaimedNotifications = AndroidGattBroker.detach(this, ::keepLinkFor)
         disableUnclaimedNotifications(unclaimedNotifications)
 
         executor.execute {
@@ -200,6 +205,13 @@ class QuickBluePlugin : FlutterPlugin, PluginRegistry.ActivityResultListener,
 
     /** Set on a background engine being stopped, for the engine taking over. */
     internal var keepsLinksOnDetach = false
+
+    private fun keepLinkFor(deviceId: String): Long = when {
+        keepsLinksOnDetach -> APP_TAKEOVER_MILLIS
+        companionPresence.handsOver(this, deviceId) -> BACKGROUND_TAKEOVER_MILLIS
+        else -> 0
+    }
+
     private var activeScanRssi: Long? = null
 
     private var activity: Activity? = null
