@@ -75,6 +75,9 @@ internal object CompanionPresenceDispatcher {
     private class FlutterPresenceEngine : BackgroundPresenceEngine<QuickBluePlugin> {
         private var engine: FlutterEngine? = null
 
+        override val canStart: Boolean
+            get() = preferences(applicationContext).contains(ENTRY_POINT_KEY)
+
         override fun start(): Boolean {
             val context = applicationContext
             val callbackHandle = preferences(context).getLong(ENTRY_POINT_KEY, 0L)

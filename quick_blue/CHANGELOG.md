@@ -1,5 +1,10 @@
 ## Unreleased
 
+- Android: when the app engine listening to companion presence detaches, as when
+  the user swipes the app away, a connected link it held alone to a present
+  device stays open for 15 s, so the background engine taking over can attach to
+  it instead of reconnecting. The link closes then if no engine has.
+
 - Android: when a companion presence background engine is stopped, a connected
   link it held alone stays open for 5 s, so an app engine taking over can
   attach to it instead of reconnecting. The link closes then if no engine has.
