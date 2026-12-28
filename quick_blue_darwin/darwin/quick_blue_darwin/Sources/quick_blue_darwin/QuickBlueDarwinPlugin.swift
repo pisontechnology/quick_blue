@@ -412,6 +412,8 @@ extension CBManagerState {
 
 public class QuickBlueDarwinPlugin: NSObject, FlutterPlugin, QuickBlueApi {
     private static let minimumReconnectInterval: TimeInterval = 0.1
+    /// How long a restored link waits for an engine to connect to it.
+    static var restoredLinkClaimTimeout: TimeInterval = 30
     /// Keeps a lasting connect error from spinning a persistent connect.
     private static let persistentConnectRetryInterval: TimeInterval = 5
 
@@ -756,6 +758,7 @@ public class QuickBlueDarwinPlugin: NSObject, FlutterPlugin, QuickBlueApi {
     private var pendingNotificationUpdates:
         [NotificationKey: [[PendingNotificationUpdate]]] = [:]
     private var pendingDisconnects: Set<String> = []
+    private var unclaimedRestoredLinks: Set<String> = []
     private var lastDisconnectTimes: [String: TimeInterval] = [:]
 
     private var targetManufacturerData: Data?
@@ -1018,8 +1021,15 @@ public class QuickBlueDarwinPlugin: NSObject, FlutterPlugin, QuickBlueApi {
         }
     }
 
-    private func bootstrapStateRestorationIfEnabled() {
+    func bootstrapStateRestorationIfEnabled() {
         guard restorationBootstrapPolicy.shouldBootstrapAtRegistration else {
+            return
+        }
+        // Creating the manager asks the user for permission. Without it there
+        // is nothing to restore, so leave that to the app's first Bluetooth use.
+        if #available(iOS 13.1, macOS 10.15, *),
+            CBCentralManager.authorization == .notDetermined
+        {
             return
         }
         _ = getManager()
@@ -1349,6 +1359,7 @@ public class QuickBlueDarwinPlugin: NSObject, FlutterPlugin, QuickBlueApi {
         try stateQueue.sync {
             let attachment = Self.attachConnection(deviceId, client: self)
             let host = attachment.host
+            host.unclaimedRestoredLinks.remove(deviceId)
             // Existing shared connections always resolve through their host.
             // A new host may recover a stable CoreBluetooth UUID directly so
             // callers do not need a racy connected-device lookup first.
@@ -1575,9 +1586,19 @@ public class QuickBlueDarwinPlugin: NSObject, FlutterPlugin, QuickBlueApi {
                     completion: completion
                 )
                 if update.needsNativeWrite {
-                    host.pendingNotificationUpdates[key, default: []].append(
-                        [pending]
-                    )
+                    // A restored characteristic may already notify, and may
+                    // then not report the update.
+                    let alreadyNotifies =
+                        bleInputProperty != .disabled
+                        && cbCharacteristic.isNotifying
+                        && host.pendingNotificationUpdates[key] == nil
+                    if alreadyNotifies {
+                        completesImmediately = true
+                    } else {
+                        host.pendingNotificationUpdates[key, default: []].append(
+                            [pending]
+                        )
+                    }
                     peripheral.setNotifyValue(
                         bleInputProperty != .disabled,
                         for: cbCharacteristic
@@ -2129,6 +2150,23 @@ public class QuickBlueDarwinPlugin: NSObject, FlutterPlugin, QuickBlueApi {
 }
 
 extension QuickBlueDarwinPlugin {
+    /// A device whose link stays open can't be found by a scan, so a restored
+    /// link that no engine connects to is closed. Callers hold `stateQueue`.
+    private func releaseRestoredLinkUnlessClaimed(_ deviceId: String) {
+        unclaimedRestoredLinks.insert(deviceId)
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + Self.restoredLinkClaimTimeout
+        ) { [weak self] in
+            guard let self,
+                self.stateQueue.sync(execute: {
+                    self.unclaimedRestoredLinks.remove(deviceId) != nil
+                })
+            else { return }
+            // Throws only if the link has ended already.
+            try? self.disconnect(deviceId: deviceId)
+        }
+    }
+
     private func centralManager(
         _ central: CBCentralManager,
         willRestoreState dict: [String: Any]
@@ -2144,6 +2182,9 @@ extension QuickBlueDarwinPlugin {
                         client: self
                     )
                     guard attachment.host === self else { continue }
+                    releaseRestoredLinkUnlessClaimed(
+                        peripheral.identifier.uuidString
+                    )
                 }
                 peripheral.delegate = self
                 discoveredPeripherals[peripheral.identifier.uuidString] =

@@ -35,6 +35,14 @@ Quick Blue's stable restoration identifier. It is authoritative:
 `configure(maintainState: false)` does not disable it. macOS can use the persistent
 key too, without the iOS background-mode declaration.
 
+Until the user has answered the Bluetooth permission prompt, registration does not
+create the manager, since that would show the prompt. The app's first Bluetooth use
+creates it then, with the restoration identifier.
+
+Restored links belong to the first registered engine until one connects to the
+device. A link that none connects to within 30 seconds is closed, because a device
+that stays connected can't be found by a scan. Reconnect restored devices early.
+
 If the key is absent, `await QuickBlue.configure(maintainState: true)` is a
 runtime-only option and must run before other manager-initializing APIs. Dart
 startup can be too late for iOS relaunch. Delayed-engine add-to-app integrations

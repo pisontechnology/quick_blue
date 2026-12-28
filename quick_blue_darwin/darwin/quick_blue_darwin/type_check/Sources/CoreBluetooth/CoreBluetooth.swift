@@ -160,7 +160,8 @@ public protocol CBCentralManagerDelegate: AnyObject {
 
 open class CBManager: NSObject {
     open var state: CBManagerState = .unknown
-    public static var authorization: CBManagerAuthorization { .allowedAlways }
+    public static var testAuthorization = CBManagerAuthorization.allowedAlways
+    public static var authorization: CBManagerAuthorization { testAuthorization }
 }
 
 open class CBCentralManager: CBManager {
@@ -168,6 +169,7 @@ open class CBCentralManager: CBManager {
     public static var testPeripherals: [CBPeripheral] = []
     public static weak var testInstance: CBCentralManager?
     public var testConnectRequests: [UUID] = []
+    public var testCancelRequests: [UUID] = []
     open var delegate: CBCentralManagerDelegate?
     open var isScanning: Bool = false
 
@@ -187,7 +189,9 @@ open class CBCentralManager: CBManager {
             peripheral.state = .connecting
         }
     }
-    open func cancelPeripheralConnection(_ peripheral: CBPeripheral) {}
+    open func cancelPeripheralConnection(_ peripheral: CBPeripheral) {
+        testCancelRequests.append(peripheral.identifier)
+    }
     open func retrieveConnectedPeripherals(withServices serviceUUIDs: [CBUUID]) -> [CBPeripheral] { [] }
     open func retrievePeripherals(withIdentifiers identifiers: [UUID]) -> [CBPeripheral] {
         Self.testPeripherals.filter { identifiers.contains($0.identifier) }
