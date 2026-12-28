@@ -20,6 +20,11 @@ final class RestorationTests: XCTestCase {
 
     private var deviceId: String { peripheral.identifier.uuidString }
 
+    // The manager is shared, and may still close the links of earlier tests.
+    private var linkClosed: Bool {
+        manager.testCancelRequests.contains(peripheral.identifier)
+    }
+
     override func setUpWithError() throws {
         QuickBlueDarwinPlugin.restoredLinkClaimTimeout = 0.1
         let service = CBService()
@@ -53,16 +58,16 @@ final class RestorationTests: XCTestCase {
     }
 
     func testClosesARestoredLinkNobodyConnectsTo() {
-        XCTAssertEqual(manager.testCancelRequests, [])
+        XCTAssertFalse(linkClosed)
         RunLoop.main.run(until: Date().addingTimeInterval(0.15))
-        XCTAssertEqual(manager.testCancelRequests.first, peripheral.identifier)
+        XCTAssertTrue(linkClosed)
     }
 
     func testKeepsARestoredLinkAnEngineConnectsTo() throws {
         try plugin.connectPersistently(deviceId: deviceId)
         RunLoop.main.run(until: Date().addingTimeInterval(0.3))
-        XCTAssertEqual(manager.testCancelRequests, [])
-        XCTAssertEqual(manager.testConnectRequests, [])
+        XCTAssertFalse(linkClosed)
+        XCTAssertFalse(manager.testConnectRequests.contains(peripheral.identifier))
     }
 
     func testSubscribingToARestoredSubscriptionCompletes() throws {
