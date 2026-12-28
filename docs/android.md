@@ -128,6 +128,12 @@ stack, which forgets the address type of devices it saw before. A device built
 from the address alone is then taken as public, so a device with a random
 address never connects until a scan reports it again.[^source4]
 
+On Android 15+ the plugin saves the address of a device that connects after a
+scan saw it at a static random address, so a later process connects it with the
+right type before it has scanned. Other random addresses change and aren't
+saved. On older versions, or if the device hasn't connected since a scan with
+this plugin version, scan before retrying a failed connect.[^source4]
+
 ## Connection priority
 
 `device(id).requestConnectionPriority(priority)` calls
