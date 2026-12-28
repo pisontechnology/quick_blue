@@ -1,5 +1,8 @@
 ## Unreleased
 
+- Android: report a rejected L2CAP write, as when the link is already closed, as
+  a `BleL2CapSocketEventError` instead of an uncaught error.
+
 - Android: report a companion device present again when Android restarts the
   app's process, as after an app update, while the device is in range. Android
   doesn't report it again itself, so no background engine started until the

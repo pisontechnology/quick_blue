@@ -84,7 +84,8 @@ the sink. Stream cancellation alone is not native socket closure.
 repeated closes do not resubmit it. After a remote closed event, closing the old
 sink is a no-op, including after a replacement socket opens for that device.
 Late write/close bridge replies cannot dispose the replacement session; failures
-after disposal are reported through `FlutterError.reportError`. Because the public sink is an `EventSink`,
+after disposal are reported through `FlutterError.reportError`, except
+`IllegalArgument`, which means the device or channel was already gone. Because the public sink is an `EventSink`,
 close is not awaitable. Write and close bridge failures are stream errors,
 not peer acknowledgements. `sink.addError` forwards a stream error. Writes
 after close are rejected. A remote closed event ends the stream.
@@ -97,13 +98,19 @@ instance is rejected while its session or cleanup window remains active.
 This is bounded cleanup, not native cancellation: the existing Swift close
 API requires an installed stream delegate and can fail before one exists.
 Cleanup failures when there is no returned socket are reported through
-`FlutterError.reportError`. Events after the cleanup window, other engines or
+`FlutterError.reportError`, with the same exception. Events after the cleanup window, other engines or
 another platform instance cannot be correlated or safely cancelled by this
 device-only schema. Avoid immediate retry after an unresolved timeout.
 
 These contracts are exercised by the fake-messenger regressions, not Apple
 peripheral tests. Native nil-channel error emission and physical Apple L2CAP
 behavior remain unverified; Swift and the Pigeon schema are unchanged.[^source6][^regressions][^native]
+
+## Android write failures
+
+A write that Android rejects, as when the link is already closed, is a
+`BleL2CapSocketEventError` on the socket stream. It is dropped if nothing listens
+to the stream.
 
 ## Linux gotcha
 

@@ -207,6 +207,41 @@ void main() {
     },
   );
 
+  testWidgets('a write that finds the channel already closed is not reported', (
+    tester,
+  ) async {
+    final socket = await openOn(QuickBlueDarwin(), tester);
+    final reply = Completer<Object?>();
+    mock('writeL2cap', (_) => reply.future);
+    socket.sink.add(Uint8List(1));
+    await emit(messages.PlatformL2CapSocketEvent(deviceId: 'd', closed: true));
+    await tester.pump();
+    reply.complete(<Object?>['IllegalArgument', 'No stream delegate', null]);
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a failed open with no channel to close reports only the open', (
+    tester,
+  ) async {
+    mock('openL2cap', (_) async => <Object?>['OpenFailed', 'failed', null]);
+    mock(
+      'closeL2cap',
+      (_) async => <Object?>['IllegalArgument', 'No stream delegate', null],
+    );
+    Object? failure;
+    final opening = QuickBlueDarwin()
+        .openL2cap('d', 25)
+        .then<void>(
+          (_) => fail('unexpected socket'),
+          onError: (Object e) => failure = e,
+        );
+    await tester.pump();
+    await opening;
+    expect((failure! as PlatformException).code, 'OpenFailed');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('sink close invokes native close exactly once', (tester) async {
     final socket = await open(tester);
     socket.sink.close();

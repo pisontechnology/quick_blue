@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Don't report an L2CAP write or close that fails because the device or channel
+  is already gone, once the socket has closed or failed to open.
 - Don't create the restoring manager at plugin registration until the user has
   answered the Bluetooth permission prompt, so the prompt doesn't show at launch.
 - Close a restored link that no engine connects to within 30 seconds, or once the
