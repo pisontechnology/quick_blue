@@ -16,9 +16,8 @@ internal interface BackgroundPresenceEngine<Listener> {
 }
 
 /**
- * A source that sees a device. [unconfirmedCount] is 0 once Android reports it.
- * It's 1 when restored or found connected, and grows with each restore or check
- * without either.
+ * A source that sees a device. [unconfirmedCount] is how many restores and
+ * checks have passed since Android reported it or it was last connected.
  */
 internal data class SavedSource(
     val associationId: Int,
@@ -189,10 +188,18 @@ internal class CompanionPresenceRouter<Listener : Any>(
         }
     }
 
+    /** Counts a link that opens between checks, which a restart may end before the next. */
+    fun onConnected(deviceId: String) {
+        val connected = unconfirmedSources.filterKeys { addressOf(it).equals(deviceId, ignoreCase = true) }
+        if (connected.isEmpty()) return
+        connected.values.forEach { it.replaceAll { _, _ -> 0 } }
+        save()
+    }
+
     private fun checkUnconfirmed(associationId: Int) {
         val unconfirmed = unconfirmedSources.getValue(associationId)
         if (isDeviceConnected(associationId)) {
-            unconfirmed.replaceAll { _, _ -> 1 }
+            unconfirmed.replaceAll { _, _ -> 0 }
             return
         }
         unconfirmed.replaceAll { _, count -> count + 1 }

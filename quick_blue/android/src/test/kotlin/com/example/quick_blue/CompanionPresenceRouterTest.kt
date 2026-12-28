@@ -334,7 +334,7 @@ class CompanionPresenceRouterTest {
         assertEquals(listOf(presence(1, true)), background.received)
 
         connected.clear()
-        repeat(3) { runUnconfirmedCheck() }
+        repeat(4) { runUnconfirmedCheck() }
         assertEquals("the wait starts over", listOf(presence(1, true)), background.received)
         runUnconfirmedCheck()
         assertEquals(listOf(presence(1, true), presence(1, false)), background.received)
@@ -458,7 +458,20 @@ class CompanionPresenceRouterTest {
         connected.add("aa:bb:cc:dd:ee:01")
         runUnconfirmedCheck()
 
-        assertEquals(setOf("1:BLE:1"), saved)
+        assertEquals(setOf("1:BLE:0"), saved)
+    }
+
+    @Test
+    fun `a device that connects after every restart is always restored`() {
+        saved = setOf("1:BLE:0", "2:BLE:0")
+        repeat(10) {
+            delayed.clear()
+            router = newRouter()
+            router.onServiceCreated()
+            router.onConnected("AA:BB:CC:DD:EE:01")
+        }
+
+        assertEquals(setOf("1:BLE:0"), saved)
     }
 
     @Test
