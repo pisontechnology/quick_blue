@@ -158,6 +158,12 @@ internal object AndroidGattBroker {
         knownGatts.values.toList()
     }
 
+    fun isConnected(deviceId: String): Boolean = synchronized(lock) {
+        connectionStates.any { (id, state) ->
+            id.equals(deviceId, ignoreCase = true) && state == BluetoothGatt.STATE_CONNECTED
+        }
+    }
+
     fun attachedGatt(client: AndroidGattClient, deviceId: String): BluetoothGatt? =
         synchronized(lock) {
             if (connectionClients.contains(deviceId, client) &&

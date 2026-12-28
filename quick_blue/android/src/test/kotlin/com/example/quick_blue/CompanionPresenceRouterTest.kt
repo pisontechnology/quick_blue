@@ -32,18 +32,52 @@ class CompanionPresenceRouterTest {
     }
 
     private val engine = FakeEngine()
+    private var saved = emptySet<String>()
+    private var now = 1_000L
+    private val connected = mutableSetOf<String>()
     private val posted = mutableListOf<() -> Unit>()
+    private val delayed = mutableListOf<Pair<Long, () -> Unit>>()
     private val addresses = mutableMapOf(1 to "aa:bb:cc:dd:ee:01", 2 to "aa:bb:cc:dd:ee:02")
-    private val router = CompanionPresenceRouter(
+    private var router = newRouter()
+
+    private fun newRouter() = CompanionPresenceRouter(
         backgroundEngine = engine,
         send = { listener: Listener, presence -> listener.received.add(presence) },
         addressOf = { addresses[it] },
         post = { posted.add(it) },
+        postDelayed = { delayMillis, action -> delayed.add(delayMillis to action) },
+        load = { saved },
+        save = { saved = it },
+        now = { now },
+        isConnected = { it in connected },
     )
 
     private fun runPosted() {
         while (posted.isNotEmpty()) posted.removeAt(0).invoke()
     }
+
+    private fun runDelayed(delayMillis: Long) {
+        val due = delayed.filter { it.first == delayMillis }
+        delayed.removeAll(due)
+        due.forEach { it.second() }
+    }
+
+    private fun restartWith(vararg sources: String) {
+        saved = sources.toSet()
+        router.onServiceCreated()
+    }
+
+    private fun runRestore() = runDelayed(CompanionPresenceRouter.RESTORE_DELAY_MILLIS)
+
+    private fun runUnconfirmedCheck() {
+        now += CompanionPresenceRouter.UNCONFIRMED_CHECK_MILLIS
+        runDelayed(CompanionPresenceRouter.UNCONFIRMED_CHECK_MILLIS)
+    }
+
+    private fun runUntilExpired() = repeat(
+        (CompanionPresenceRouter.UNCONFIRMED_PRESENCE_MILLIS /
+            CompanionPresenceRouter.UNCONFIRMED_CHECK_MILLIS).toInt()
+    ) { runUnconfirmedCheck() }
 
     private fun presence(associationId: Int, present: Boolean) = PlatformCompanionPresence(
         associationId = associationId.toLong(),
@@ -237,5 +271,226 @@ class CompanionPresenceRouterTest {
         router.onSourceChanged(1, "11:22:33:44:55:66", PresenceSource.COMBINED, true)
 
         assertEquals("11:22:33:44:55:66", app.received.single().deviceId)
+    }
+
+    @Test
+    fun `what is present is saved until it leaves`() {
+        router.onSourceChanged(1, null, PresenceSource.BLE, true)
+        router.onSourceChanged(1, null, PresenceSource.BLUETOOTH, true)
+        assertEquals(setOf("1:BLE", "1:BLUETOOTH"), saved)
+
+        router.onSourceChanged(1, null, PresenceSource.BLE, false)
+        assertEquals(setOf("1:BLUETOOTH"), saved)
+
+        router.onAssociationRemoved(1)
+        assertEquals(emptySet<String>(), saved)
+    }
+
+    @Test
+    fun `a device present before a restart starts a background engine without an event`() {
+        restartWith("1:BLE")
+        assertEquals("an event may be on its way", 0, engine.starts)
+        runRestore()
+
+        assertEquals(1, engine.starts)
+        val background = engine.listener!!
+        router.listen(background)
+        assertEquals(listOf(presence(1, true)), background.received)
+    }
+
+    @Test
+    fun `a restart with nothing present starts nothing`() {
+        restartWith()
+
+        assertTrue(delayed.isEmpty())
+        assertEquals(0, engine.starts)
+    }
+
+    @Test
+    fun `a restored device whose association is gone is ignored`() {
+        restartWith("3:BLE", "x:BLE", "1:UNKNOWN")
+
+        assertTrue(delayed.isEmpty())
+    }
+
+    @Test
+    fun `a restored device nothing confirms is reported gone`() {
+        restartWith("1:BLE")
+        runRestore()
+        val background = engine.listener!!
+        router.listen(background)
+
+        repeat(3) { runUnconfirmedCheck() }
+        assertEquals("time for a few tries", listOf(presence(1, true)), background.received)
+        runUnconfirmedCheck()
+
+        assertEquals(listOf(presence(1, true), presence(1, false)), background.received)
+        assertEquals(emptySet<String>(), saved)
+        assertTrue("no more checks", delayed.isEmpty())
+    }
+
+    @Test
+    fun `a restored device stays present while connected`() {
+        restartWith("1:BLE")
+        runRestore()
+        val background = engine.listener!!
+        router.listen(background)
+
+        connected.add("aa:bb:cc:dd:ee:01")
+        runUntilExpired()
+        assertEquals(listOf(presence(1, true)), background.received)
+
+        connected.clear()
+        repeat(3) { runUnconfirmedCheck() }
+        assertEquals("the wait starts over", listOf(presence(1, true)), background.received)
+        runUnconfirmedCheck()
+        assertEquals(listOf(presence(1, true), presence(1, false)), background.received)
+    }
+
+    @Test
+    fun `a restored device that Android reports stays present`() {
+        restartWith("1:BLE")
+        router.onSourceChanged(1, null, PresenceSource.BLE, true)
+        val background = engine.listener!!
+        router.listen(background)
+
+        runRestore()
+        runUntilExpired()
+
+        assertEquals(1, engine.starts)
+        assertEquals(listOf(presence(1, true)), background.received)
+        assertEquals(setOf("1:BLE"), saved)
+    }
+
+    @Test
+    fun `a departure that restarted the process starts no background engine`() {
+        restartWith("1:BLE")
+        router.onSourceChanged(1, null, PresenceSource.BLE, false)
+        runRestore()
+        runUnconfirmedCheck()
+
+        assertEquals(0, engine.starts)
+        assertEquals(emptySet<String>(), saved)
+    }
+
+    @Test
+    fun `an arrival of a restored device is delivered again`() {
+        restartWith("1:BLE")
+        runRestore()
+        val background = engine.listener!!
+        router.listen(background)
+
+        router.onSourceChanged(1, null, PresenceSource.BLE, true)
+
+        assertEquals(listOf(presence(1, true), presence(1, true)), background.received)
+    }
+
+    @Test
+    fun `a restored source nothing confirms does not outlast a reported one`() {
+        restartWith("1:BLE", "1:BLUETOOTH")
+        router.onSourceChanged(1, null, PresenceSource.BLE, true)
+        val background = engine.listener!!
+        router.listen(background)
+
+        runUntilExpired()
+        assertEquals(setOf("1:BLE"), saved)
+        router.onSourceChanged(1, null, PresenceSource.BLE, false)
+
+        assertEquals(listOf(presence(1, true), presence(1, false)), background.received)
+    }
+
+    @Test
+    fun `a restored device stays present when one of its sources leaves`() {
+        restartWith("1:BLE", "1:BLUETOOTH")
+        router.onSourceChanged(1, null, PresenceSource.BLUETOOTH, false)
+        runRestore()
+
+        assertEquals(1, engine.starts)
+        assertEquals(setOf("1:BLE:1000"), saved)
+    }
+
+    @Test
+    fun `a service created again in the same process restores nothing`() {
+        router.onServiceCreated()
+        restartWith("1:BLE")
+
+        assertTrue(delayed.isEmpty())
+    }
+
+    @Test
+    fun `an app engine listening after a restart is told what was present`() {
+        restartWith("1:BLE")
+        val app = Listener("app")
+        router.listen(app)
+
+        assertEquals(listOf(presence(1, true)), app.received)
+        assertEquals(0, engine.starts)
+    }
+
+    @Test
+    fun `restarting again does not extend how long a restored device counts`() {
+        restartWith("1:BLE")
+        repeat(3) { runUnconfirmedCheck() }
+        assertEquals(setOf("1:BLE:1000"), saved)
+
+        delayed.clear()
+        router = newRouter()
+        router.onServiceCreated()
+        runRestore()
+        val background = engine.listener!!
+        router.listen(background)
+        runUnconfirmedCheck()
+        assertEquals(listOf(presence(1, true), presence(1, false)), background.received)
+    }
+
+    @Test
+    fun `a device restored too long ago is not restored again`() {
+        now += CompanionPresenceRouter.UNCONFIRMED_PRESENCE_MILLIS
+        restartWith("1:BLE:1000", "2:BLE:${now + 1}")
+
+        assertTrue(delayed.isEmpty())
+        assertEquals(emptySet<String>(), saved)
+    }
+
+    @Test
+    fun `a departure is not hidden by a link that ended with the process`() {
+        restartWith("1:BLE", "1:BLUETOOTH")
+        runRestore()
+        val background = engine.listener!!
+        router.listen(background)
+
+        router.onSourceChanged(1, null, PresenceSource.BLE, false)
+
+        assertEquals(listOf(presence(1, true), presence(1, false)), background.received)
+    }
+
+    @Test
+    fun `restored devices are confirmed one by one`() {
+        restartWith("1:BLE", "2:BLE")
+        router.onSourceChanged(1, null, PresenceSource.BLE, true)
+        val background = engine.listener!!
+        router.listen(background)
+        runRestore()
+
+        runUntilExpired()
+
+        assertEquals(
+            listOf(presence(1, true), presence(2, true), presence(2, false)),
+            background.received,
+        )
+        assertEquals(setOf("1:BLE"), saved)
+    }
+
+    @Test
+    fun `an association removed before it is confirmed is not reported gone twice`() {
+        restartWith("1:BLE")
+        val app = Listener("app")
+        router.listen(app)
+
+        router.onAssociationRemoved(1)
+        runRestore()
+        runUntilExpired()
+
+        assertEquals(listOf(presence(1, true), presence(1, false)), app.received)
     }
 }

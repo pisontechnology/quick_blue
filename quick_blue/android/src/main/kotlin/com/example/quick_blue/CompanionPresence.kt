@@ -34,6 +34,7 @@ internal object CompanionPresenceDispatcher {
     // wakes the updated app.
     private const val PREFERENCES = "com.pison.quick_blue.companion_presence"
     private const val ENTRY_POINT_KEY = "entry_point_handle"
+    private const val PRESENT_SOURCES_KEY = "present_sources"
 
     private lateinit var applicationContext: Context
 
@@ -42,6 +43,17 @@ internal object CompanionPresenceDispatcher {
         send = { plugin: QuickBluePlugin, presence -> plugin.sendCompanionPresence(presence) },
         addressOf = ::associatedMacAddress,
         post = { action -> Handler(Looper.getMainLooper()).post(action) },
+        postDelayed = { delayMillis, action ->
+            Handler(Looper.getMainLooper()).postDelayed(action, delayMillis)
+        },
+        load = {
+            preferences(applicationContext).getStringSet(PRESENT_SOURCES_KEY, null).orEmpty()
+        },
+        save = { sources ->
+            preferences(applicationContext).edit().putStringSet(PRESENT_SOURCES_KEY, sources).apply()
+        },
+        now = System::currentTimeMillis,
+        isConnected = AndroidGattBroker::isConnected,
     )
 
     fun router(context: Context): CompanionPresenceRouter<QuickBluePlugin> {
@@ -159,6 +171,11 @@ class QuickBlueCompanionService : CompanionDeviceService() {
     }
 
     private val router get() = CompanionPresenceDispatcher.router(this)
+
+    override fun onCreate() {
+        super.onCreate()
+        router.onServiceCreated()
+    }
 
     @RequiresApi(Build.VERSION_CODES.BAKLAVA)
     override fun onDevicePresenceEvent(event: DevicePresenceEvent) {
