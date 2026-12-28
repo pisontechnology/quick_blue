@@ -220,12 +220,25 @@ class QuickBlueAndroid extends QuickBluePlatform {
 
     await _api.openL2cap(deviceId, psm);
 
+    final socketEvents = messages
+        .l2CapSocketEvents()
+        .where((event) => event.deviceId == deviceId)
+        .map(_l2capEventFromPlatformEvent);
+    // Drops events while nothing listens, such as a write that fails after the
+    // caller is done with the socket.
+    late final StreamController<BleL2CapSocketEvent> events;
+    StreamSubscription<BleL2CapSocketEvent>? subscription;
+    events = StreamController.broadcast(
+      onListen: () => subscription = socketEvents.listen(
+        events.add,
+        onError: events.addError,
+        onDone: events.close,
+      ),
+      onCancel: () => subscription?.cancel(),
+    );
     return BleL2capSocket(
-      sink: _L2capSink(api: _api, deviceId: deviceId),
-      stream: messages
-          .l2CapSocketEvents()
-          .where((event) => event.deviceId == deviceId)
-          .map(_l2capEventFromPlatformEvent),
+      sink: _L2capSink(api: _api, deviceId: deviceId, events: events),
+      stream: events.stream,
     );
   }
 
@@ -624,14 +637,18 @@ BleL2CapSocketEvent _l2capEventFromPlatformEvent(
 }
 
 class _L2capSink implements EventSink<Uint8List> {
-  _L2capSink({required this.api, required this.deviceId});
+  _L2capSink({required this.api, required this.deviceId, required this.events});
 
   final messages.QuickBlueApi api;
   final String deviceId;
+  final StreamController<BleL2CapSocketEvent> events;
 
   @override
   void add(Uint8List event) {
-    api.writeL2cap(deviceId, event);
+    api.writeL2cap(deviceId, event).catchError((Object error) {
+      if (events.isClosed) return;
+      events.add(BleL2CapSocketEventError(deviceId: deviceId, error: '$error'));
+    });
   }
 
   @override

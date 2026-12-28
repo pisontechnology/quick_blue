@@ -688,6 +688,9 @@ class _L2capSession implements EventSink<Uint8List> {
 
   void _error(Object error, StackTrace stack) {
     if (abandoned || disposed) {
+      // The device or its channel is already gone, so nothing is left to close
+      // or write to.
+      if (error is PlatformException && error.code == 'IllegalArgument') return;
       FlutterError.reportError(
         FlutterErrorDetails(
           exception: error,

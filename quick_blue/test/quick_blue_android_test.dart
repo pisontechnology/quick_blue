@@ -1378,6 +1378,48 @@ void main() {
       ]);
     });
 
+    test('reports a failed L2CAP write on the socket stream, and drops it '
+        'once nothing listens', () async {
+      const prefix = 'dev.flutter.pigeon.quick_blue.QuickBlueApi';
+      const codec = messages.QuickBlueApi.pigeonChannelCodec;
+      binaryMessenger.setMockMessageHandler(
+        'dev.flutter.pigeon.quick_blue.QuickBlueEventApi.l2CapSocketEvents',
+        (_) async => messages.pigeonMethodCodec.encodeSuccessEnvelope(null),
+      );
+      binaryMessenger.setMockDecodedMessageHandler<Object?>(
+        const BasicMessageChannel<Object?>('$prefix.openL2cap', codec),
+        (_) async => _replyFor('$prefix.openL2cap'),
+      );
+      var writes = 0;
+      binaryMessenger.setMockDecodedMessageHandler<Object?>(
+        const BasicMessageChannel<Object?>('$prefix.writeL2cap', codec),
+        (_) async {
+          writes += 1;
+          return <Object?>['IllegalArgument', 'No stream delegate', null];
+        },
+      );
+
+      final socket = await QuickBlueAndroid().openL2cap('device-a', 25);
+      final events = <BleL2CapSocketEvent>[];
+      final subscription = socket.stream.listen(events.add);
+      socket.sink.add(Uint8List(1));
+      await pumpEventQueue();
+      expect(
+        events.single,
+        isA<BleL2CapSocketEventError>().having(
+          (event) => event.error,
+          'error',
+          contains('No stream delegate'),
+        ),
+      );
+
+      await subscription.cancel();
+      socket.sink.add(Uint8List(1));
+      await pumpEventQueue();
+      expect(writes, 2);
+      expect(events, hasLength(1));
+    });
+
     test('emits stream error for malformed L2CAP events', () async {
       _mockEventChannel(
         'dev.flutter.pigeon.quick_blue.QuickBlueEventApi.l2CapSocketEvents',
