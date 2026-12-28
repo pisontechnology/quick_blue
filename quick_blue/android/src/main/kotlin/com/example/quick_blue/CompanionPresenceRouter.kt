@@ -16,15 +16,16 @@ internal interface BackgroundPresenceEngine<Listener> {
 }
 
 /**
- * A source that sees a device. [unconfirmedSince] is when it was restored after
- * the process restarted, until Android reports it again.
+ * A source that sees a device. [unconfirmedCount] is 0 once Android reports it.
+ * It's 1 when restored or found connected, and grows with each restore or check
+ * without either.
  */
 internal data class SavedSource(
     val associationId: Int,
     val source: PresenceSource,
-    val unconfirmedSince: Long? = null,
+    val unconfirmedCount: Int = 0,
 ) {
-    fun encode(): String = listOfNotNull(associationId, source.name, unconfirmedSince).joinToString(":")
+    fun encode(): String = "$associationId:${source.name}:$unconfirmedCount"
 
     companion object {
         fun decode(encoded: String): SavedSource? {
@@ -32,7 +33,7 @@ internal data class SavedSource(
             return SavedSource(
                 parts[0].toIntOrNull() ?: return null,
                 PresenceSource.entries.find { it.name == parts.getOrNull(1) } ?: return null,
-                parts.getOrNull(2)?.toLongOrNull(),
+                parts.getOrNull(2)?.toIntOrNull() ?: return null,
             )
         }
     }
@@ -53,19 +54,20 @@ internal class CompanionPresenceRouter<Listener : Any>(
     private val postDelayed: (delayMillis: Long, () -> Unit) -> Unit,
     private val load: () -> Set<String>,
     private val save: (Set<String>) -> Unit,
-    private val now: () -> Long,
     private val isConnected: (deviceId: String) -> Boolean,
 ) {
     companion object {
         /** Time for an event that restarted the process to arrive first. */
         const val RESTORE_DELAY_MILLIS = 2_000L
 
-        /**
-         * How long a restored device counts as present while it's neither
-         * reported by Android nor connected. Long enough for a few retries.
-         */
-        const val UNCONFIRMED_PRESENCE_MILLIS = 20 * 60_000L
+        /** How often a restored device Android hasn't reported is checked. */
         const val UNCONFIRMED_CHECK_MILLIS = 5 * 60_000L
+
+        /**
+         * Restores and checks without a sign of the device before it counts as
+         * gone: 20 minutes after one restart, or a fifth restart in a row.
+         */
+        const val MAX_UNCONFIRMED_COUNT = 5
     }
 
     // Android 16 reports BLE sightings and Bluetooth connections separately;
@@ -74,7 +76,7 @@ internal class CompanionPresenceRouter<Listener : Any>(
 
     // The part of [presentSources] restored from before the process restarted.
     // Android may have dropped a departure meanwhile, so these can be wrong.
-    private val unconfirmedSources = mutableMapOf<Int, MutableMap<PresenceSource, Long>>()
+    private val unconfirmedSources = mutableMapOf<Int, MutableMap<PresenceSource, Int>>()
     private var restored = false
 
     // A removed association no longer has an address to look up.
@@ -161,10 +163,10 @@ internal class CompanionPresenceRouter<Listener : Any>(
         if (restored) return
         restored = true
         load().mapNotNull(SavedSource::decode).forEach { saved ->
-            val since = saved.unconfirmedSince ?: now()
-            if (isExpired(since) || addressOf(saved.associationId) == null) return@forEach
+            val count = saved.unconfirmedCount + 1
+            if (count >= MAX_UNCONFIRMED_COUNT || addressOf(saved.associationId) == null) return@forEach
             presentSources.getOrPut(saved.associationId) { mutableSetOf() }.add(saved.source)
-            unconfirmedSources.getOrPut(saved.associationId) { mutableMapOf() }[saved.source] = since
+            unconfirmedSources.getOrPut(saved.associationId) { mutableMapOf() }[saved.source] = count
         }
         save()
         if (unconfirmedSources.isEmpty()) return
@@ -175,9 +177,6 @@ internal class CompanionPresenceRouter<Listener : Any>(
         }
         scheduleUnconfirmedCheck()
     }
-
-    // A clock set back counts as expired, or it could extend the wait.
-    private fun isExpired(since: Long) = now() - since !in 0 until UNCONFIRMED_PRESENCE_MILLIS
 
     private fun isUnconfirmed(associationId: Int) =
         presentSources[associationId].orEmpty() == unconfirmedSources[associationId]?.keys
@@ -193,10 +192,11 @@ internal class CompanionPresenceRouter<Listener : Any>(
     private fun checkUnconfirmed(associationId: Int) {
         val unconfirmed = unconfirmedSources.getValue(associationId)
         if (isDeviceConnected(associationId)) {
-            unconfirmed.replaceAll { _, _ -> now() }
+            unconfirmed.replaceAll { _, _ -> 1 }
             return
         }
-        val expired = unconfirmed.filterValues(::isExpired).keys
+        unconfirmed.replaceAll { _, count -> count + 1 }
+        val expired = unconfirmed.filterValues { it >= MAX_UNCONFIRMED_COUNT }.keys
         if (expired.isEmpty()) return
         val sources = presentSources.getValue(associationId)
         sources.removeAll(expired)
@@ -218,7 +218,7 @@ internal class CompanionPresenceRouter<Listener : Any>(
     private fun save() = save(
         presentSources.flatMap { (associationId, sources) ->
             sources.map { source ->
-                SavedSource(associationId, source, unconfirmedSources[associationId]?.get(source)).encode()
+                SavedSource(associationId, source, unconfirmedSources[associationId]?.get(source) ?: 0).encode()
             }
         }.toSet()
     )

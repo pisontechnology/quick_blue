@@ -3,8 +3,8 @@
 - Android: report a companion device present again when Android restarts the
   app's process, as after an app update, while the device is in range. Android
   doesn't report it again itself, so no background engine started until the
-  device left and returned. It is reported gone once it has been neither
-  reported by Android nor connected for 20 minutes.
+  device left and returned. It is reported gone after about 20 minutes
+  without a report from Android or a connection.
 
 - Android: when the app engine listening to companion presence detaches, as when
   the user swipes the app away, a connected link it held alone to a present

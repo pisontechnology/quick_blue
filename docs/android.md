@@ -65,13 +65,13 @@ On Android 16 a device stays present while any presence source still sees it.
 
 Android doesn't report a device again while it still counts it as present, even
 if the app's process ended meanwhile, as when the app is updated or killed for
-memory. The plugin therefore saves what is present and, when Android restarts the
-process for the companion service, reports it as present again after 2 s. The
-device may have left while the process was gone, so the plugin reports it gone
-once it has been neither reported by Android nor connected for 20 minutes, which
-further restarts don't extend. Presence handling that ends once every device has
-left then ends too; a device still in range is next reported when it leaves and
-returns.[^presence-router]
+memory. The plugin therefore saves what is present and, when Android restarts
+the process for the companion service, reports it as present again after 2 s.
+The device may have left while the process was gone, so the plugin checks it
+every 5 minutes and reports it gone after four checks in a row without a report
+from Android or a connection. Each further restart counts as a check. Presence
+handling that ends once every device has left then ends too; a device still in
+range is next reported when it leaves and returns.[^presence-router]
 
 Dart fragment; `onBandPresence` and `associationId` are placeholders:
 

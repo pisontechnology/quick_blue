@@ -52,7 +52,6 @@ internal object CompanionPresenceDispatcher {
         save = { sources ->
             preferences(applicationContext).edit().putStringSet(PRESENT_SOURCES_KEY, sources).apply()
         },
-        now = System::currentTimeMillis,
         isConnected = AndroidGattBroker::isConnected,
     )
 
