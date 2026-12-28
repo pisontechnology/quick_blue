@@ -543,9 +543,28 @@ class QuickBluePlugin : FlutterPlugin, PluginRegistry.ActivityResultListener,
             AndroidGattBroker.connect(
                 this,
                 context,
-                ScannedDevices.forAddress(deviceId)
-                    ?: bluetoothManager.adapter.getRemoteDevice(deviceId),
+                deviceToConnect(deviceId),
             )
+        }
+    }
+
+    private fun deviceToConnect(deviceId: String): BluetoothDevice {
+        val scanned = ScannedDevices.forAddress(deviceId)
+        if (scanned != null) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
+                scanned.addressType == BluetoothDevice.ADDRESS_TYPE_RANDOM
+            ) {
+                RandomAddresses.remember(context, deviceId)
+            }
+            return scanned
+        }
+        val adapter = bluetoothManager.adapter
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            RandomAddresses.contains(context, deviceId)
+        ) {
+            adapter.getRemoteLeDevice(deviceId, BluetoothDevice.ADDRESS_TYPE_RANDOM)
+        } else {
+            adapter.getRemoteDevice(deviceId)
         }
     }
 

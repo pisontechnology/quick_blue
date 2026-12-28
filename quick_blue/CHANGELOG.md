@@ -6,6 +6,11 @@
   device left and returned. It is reported gone after about 20 minutes
   without a report from Android or a connection.
 
+- Android 15+: remember across restarts of the process that a device has a
+  static random address. After Bluetooth was turned off and on, or the phone
+  restarted, a process that hadn't scanned the device took its address as public
+  and never connected.
+
 - Android: when the app engine listening to companion presence detaches, as when
   the user swipes the app away, a connected link it held alone to a present
   device stays open for 15 s, so the background engine taking over can attach to
