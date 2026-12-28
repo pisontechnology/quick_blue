@@ -1359,7 +1359,8 @@ public class QuickBlueDarwinPlugin: NSObject, FlutterPlugin, QuickBlueApi {
         try stateQueue.sync {
             let attachment = Self.attachConnection(deviceId, client: self)
             let host = attachment.host
-            host.unclaimedRestoredLinks.remove(deviceId)
+            // Another engine's connect doesn't keep the link for the host.
+            if host === self { host.unclaimedRestoredLinks.remove(deviceId) }
             // Existing shared connections always resolve through their host.
             // A new host may recover a stable CoreBluetooth UUID directly so
             // callers do not need a racy connected-device lookup first.

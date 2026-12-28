@@ -70,6 +70,21 @@ final class RestorationTests: XCTestCase {
         XCTAssertFalse(manager.testConnectRequests.contains(peripheral.identifier))
     }
 
+    func testClosesARestoredLinkOnceAnotherEngineIsDoneWithIt() throws {
+        let other = QuickBlueDarwinPlugin(
+            flutterApi: QuickBlueFlutterApi(binaryMessenger: Messenger()),
+            restorationBootstrapPolicy: CoreBluetoothRestorationBootstrapPolicy(persistentOptIn: true)
+        )
+        defer { other.detachFromEngine(for: Registrar()) }
+        try other.connect(deviceId: deviceId)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        XCTAssertFalse(linkClosed)
+
+        try other.disconnect(deviceId: deviceId)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+        XCTAssertTrue(linkClosed)
+    }
+
     func testSubscribingToARestoredSubscriptionCompletes() throws {
         try plugin.connect(deviceId: deviceId)
         characteristic.isNotifying = true

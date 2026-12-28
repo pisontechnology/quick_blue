@@ -39,9 +39,10 @@ Until the user has answered the Bluetooth permission prompt, registration does n
 create the manager, since that would show the prompt. The app's first Bluetooth use
 creates it then, with the restoration identifier.
 
-Restored links belong to the first registered engine until one connects to the
-device. A link that none connects to within 30 seconds is closed, because a device
-that stays connected can't be found by a scan. Reconnect restored devices early.
+Restored links belong to the first registered engine. If it doesn't connect to the
+device within 30 seconds, it lets go of the link, which closes once no other engine
+uses it, because a device that stays connected can't be found by a scan. Reconnect
+restored devices early.
 
 If the key is absent, `await QuickBlue.configure(maintainState: true)` is a
 runtime-only option and must run before other manager-initializing APIs. Dart
