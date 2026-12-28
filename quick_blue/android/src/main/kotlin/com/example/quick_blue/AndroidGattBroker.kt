@@ -463,6 +463,9 @@ internal object AndroidGattBroker {
                 }
             }
             clients.forEach { it.emitConnectionState(deviceId, state, gattStatus, status) }
+            if (newState == BluetoothGatt.STATE_CONNECTED) {
+                dispatchOnMain { CompanionPresenceDispatcher.onConnected(deviceId) }
+            }
         }
 
         override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {

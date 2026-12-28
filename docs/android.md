@@ -69,7 +69,8 @@ memory. The plugin therefore saves what is present and, when Android restarts
 the process for the companion service, reports it as present again after 2 s.
 The device may have left while the process was gone, so the plugin checks it
 every 5 minutes and reports it gone after four checks in a row without a report
-from Android or a connection. Each further restart counts as a check. Presence
+from Android or a connection, or five after its link drops. Each further
+restart counts as a check, and a connection starts the count over. Presence
 handling that ends once every device has left then ends too; a device still in
 range is next reported when it leaves and returns.[^presence-router]
 

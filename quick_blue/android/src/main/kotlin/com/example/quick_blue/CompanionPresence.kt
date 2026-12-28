@@ -60,6 +60,8 @@ internal object CompanionPresenceDispatcher {
         return router
     }
 
+    fun onConnected(deviceId: String) = router.onConnected(deviceId)
+
     fun setEntryPoint(context: Context, callbackHandle: Long?) {
         val editor = preferences(context).edit()
         if (callbackHandle == null) {
