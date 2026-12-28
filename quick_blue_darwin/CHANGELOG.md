@@ -2,7 +2,8 @@
 
 - Don't create the restoring manager at plugin registration until the user has
   answered the Bluetooth permission prompt, so the prompt doesn't show at launch.
-- Close a restored link that no engine connects to within 30 seconds.
+- Close a restored link that no engine connects to within 30 seconds, or once the
+  other engines that did are done with it.
 - Complete `setNotifiable` at once for a characteristic that already notifies,
   such as after a restoration.
 - Queue writes without response when CoreBluetooth's buffer is full.
