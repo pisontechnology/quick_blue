@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Reject `openL2cap` at once when the peripheral refuses the channel, instead of
+  after five seconds.
 - Don't report an L2CAP write or close that fails because the device or channel
   is already gone, once the socket has closed or failed to open.
 - Don't create the restoring manager at plugin registration until the user has

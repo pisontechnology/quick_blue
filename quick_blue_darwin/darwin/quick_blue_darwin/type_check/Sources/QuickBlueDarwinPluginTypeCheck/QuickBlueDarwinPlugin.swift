@@ -2618,7 +2618,18 @@ extension QuickBlueDarwinPlugin: CBPeripheralDelegate {
         error: Error?
     ) {
         stateQueue.sync {
+            let deviceId = peripheral.identifier.uuidString
             guard let channel = channel else {
+                // Events carry only the device, so an error here would also end
+                // a channel that another engine has open.
+                if let open = streamDelegates[deviceId], !open.isClosed { return }
+                let event = PlatformL2CapSocketEvent(
+                    deviceId: deviceId,
+                    error: error?.localizedDescription ?? "L2CAP open failed."
+                )
+                for client in Self.clients(for: deviceId) {
+                    client.l2CapSocketEventsListener.onEvent(event: event)
+                }
                 return
             }
 
@@ -2688,6 +2699,7 @@ class L2CapStreamDelegate: NSObject, @preconcurrency StreamDelegate {
     private var openStreams = Set<Stream>()
     private var outgoingData = Data()
     private var hasNotifiedClose = false
+    var isClosed: Bool { hasNotifiedClose }
 
     // MARK: - Performance Optimization
     // Allocate the read buffer once to avoid repeated memory allocation/deallocation.

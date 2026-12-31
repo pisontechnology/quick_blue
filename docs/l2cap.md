@@ -103,10 +103,17 @@ another platform instance cannot be correlated or safely cancelled by this
 device-only schema. Avoid immediate retry after an unresolved timeout.
 
 These contracts are exercised by the fake-messenger regressions, not Apple
-peripheral tests. Native nil-channel error emission and physical Apple L2CAP
-behavior remain unverified; Swift and the Pigeon schema are unchanged.[^source6][^regressions][^native]
+peripheral tests. A peripheral that refuses the channel, as when it allows only
+one and another app has it, makes CoreBluetooth report no channel; Swift then
+emits an `error` event, so the open is rejected at once instead of at its
+deadline. If another engine has a channel to that device open, no event is
+emitted, since it would end that channel too, and the open meets its deadline.
+Physical Apple L2CAP behavior remains unverified.[^source6][^regressions][^native]
 
-## Android write failures
+## Android close and write failures
+
+`sink.close()` closes the channel and keeps the link. Repeated closes, and a
+close after the channel is gone, do nothing.
 
 A write that Android rejects, as when the link is already closed, is a
 `BleL2CapSocketEventError` on the socket stream. It is dropped if nothing listens

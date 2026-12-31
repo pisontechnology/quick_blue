@@ -1,5 +1,8 @@
 ## Unreleased
 
+- Android: closing an L2CAP socket's sink closes the channel. It did nothing
+  before.
+
 - Android: report a rejected L2CAP write, as when the link is already closed, as
   a `BleL2CapSocketEventError` instead of an uncaught error.
 

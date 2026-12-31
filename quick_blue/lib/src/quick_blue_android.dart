@@ -642,6 +642,7 @@ class _L2capSink implements EventSink<Uint8List> {
   final messages.QuickBlueApi api;
   final String deviceId;
   final StreamController<BleL2CapSocketEvent> events;
+  bool _closed = false;
 
   @override
   void add(Uint8List event) {
@@ -655,7 +656,17 @@ class _L2capSink implements EventSink<Uint8List> {
   void addError(Object error, [StackTrace? stackTrace]) {}
 
   @override
-  Future<void> close() async {}
+  Future<void> close() async {
+    if (_closed) return;
+    _closed = true;
+    try {
+      await api.closeL2cap(deviceId);
+    } on PlatformException catch (error) {
+      // The channel is already gone, as after a disconnect.
+      if (error.code == 'IllegalArgument' || events.isClosed) return;
+      events.add(BleL2CapSocketEventError(deviceId: deviceId, error: '$error'));
+    }
+  }
 }
 
 class _FlutterApi extends messages.QuickBlueFlutterApi {
