@@ -1420,6 +1420,33 @@ void main() {
       expect(events, hasLength(1));
     });
 
+    test('closing the L2CAP sink closes the channel once', () async {
+      const prefix = 'dev.flutter.pigeon.quick_blue.QuickBlueApi';
+      const codec = messages.QuickBlueApi.pigeonChannelCodec;
+      binaryMessenger.setMockDecodedMessageHandler<Object?>(
+        const BasicMessageChannel<Object?>('$prefix.openL2cap', codec),
+        (_) async => _replyFor('$prefix.openL2cap'),
+      );
+      final closed = <Object?>[];
+      binaryMessenger.setMockDecodedMessageHandler<Object?>(
+        const BasicMessageChannel<Object?>('$prefix.closeL2cap', codec),
+        (message) async {
+          closed.add(message);
+          // As once the device has disconnected.
+          return <Object?>['IllegalArgument', 'No stream delegate', null];
+        },
+      );
+
+      final socket = await QuickBlueAndroid().openL2cap('device-a', 25);
+      socket.sink
+        ..close()
+        ..close();
+      await pumpEventQueue();
+      expect(closed, [
+        ['device-a'],
+      ]);
+    });
+
     test('emits stream error for malformed L2CAP events', () async {
       _mockEventChannel(
         'dev.flutter.pigeon.quick_blue.QuickBlueEventApi.l2CapSocketEvents',
